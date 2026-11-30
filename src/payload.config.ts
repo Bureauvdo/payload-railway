@@ -52,10 +52,12 @@ const withHistory = (c: CollectionConfig): CollectionConfig =>
   c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
 
 export default buildConfig({
-  // Live domein (SITE_URL, alleen op production). Zonder serverURL valt Payload terug op een
-  // lege origin ("not in the CORS/CSRF allowlist") en krijgt o.a. de wachtwoord-reset-mail een
-  // relatieve, dode link. Gevolg: de admin werkt op production alleen via dat domein.
-  serverURL: SITE_URL || '',
+  // Live domein vertrouwen (SITE_URL, alleen op production). Payload neemt de origin dan
+  // over van het request: de resetlink in de wachtwoord-mail wordt absoluut en de WARN
+  // "not in the CORS/CSRF allowlist" verdwijnt. Bewust GEEN serverURL: die maakt
+  // media-URL's absoluut, en dan weigert next/image ze (localPatterns).
+  // Gevolg: cookie-login op production alleen via dat domein.
+  csrf: SITE_URL ? [SITE_URL] : [],
   admin: {
     user: Users.slug,
     importMap: {
