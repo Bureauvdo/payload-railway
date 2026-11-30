@@ -123,3 +123,6 @@ Verstuur een testmail via het live domein, bv. **/admin → uitloggen → Wachtw
 met je eigen admin-account, of een formulier van de site. Komt er niets aan, kijk dan in de
 Railway-logs: de foutmelding van Resend/Microsoft staat er letterlijk in (bv. `403` = rechten
 of access policy, `401`/token-fout = verkeerde of verlopen secret).
+
+De link in de wachtwoord-reset-mail is pas absoluut (`https://www.klant.nl/admin/reset/…`)
+als `SITE_URL` gezet is; zonder `SITE_URL` is hij relatief en werkt hij niet vanuit een mailbox.

@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { emailAdapter } from './email'
 import { contentGlobals } from './content/globals'
 import { mcpCollections } from './content/mcp'
+import { SITE_URL } from './content/seo'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -51,6 +52,10 @@ const withHistory = (c: CollectionConfig): CollectionConfig =>
   c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
 
 export default buildConfig({
+  // Live domein (SITE_URL, alleen op production). Zonder serverURL valt Payload terug op een
+  // lege origin ("not in the CORS/CSRF allowlist") en krijgt o.a. de wachtwoord-reset-mail een
+  // relatieve, dode link. Gevolg: de admin werkt op production alleen via dat domein.
+  serverURL: SITE_URL || '',
   admin: {
     user: Users.slug,
     importMap: {
