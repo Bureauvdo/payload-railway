@@ -125,4 +125,5 @@ Railway-logs: de foutmelding van Resend/Microsoft staat er letterlijk in (bv. `4
 of access policy, `401`/token-fout = verkeerde of verlopen secret).
 
 De link in de wachtwoord-reset-mail is pas absoluut (`https://www.klant.nl/admin/reset/…`)
-als `SITE_URL` gezet is; zonder `SITE_URL` is hij relatief en werkt hij niet vanuit een mailbox.
+als `SITE_URL` gezet is (dat domein staat dan in de `csrf`-lijst van `payload.config.ts`);
+zonder `SITE_URL` is hij relatief en werkt hij niet vanuit een mailbox.

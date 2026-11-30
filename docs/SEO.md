@@ -116,8 +116,9 @@ tracking-scripts. De template laadt alleen de GTM-container, met Google Consent 
       het eind, precies het domein dat in Google moet komen, met of zonder `www`).
       Railway deployt opnieuw. `SITE_URL` wordt bij de **build** ingelezen.
       Daarna werkt de admin op production alleen nog via dat domein, niet meer via
-      `*.up.railway.app`: Payload zet `SITE_URL` als `serverURL` in de CSRF-lijst, dus
-      inloggen met een cookie lukt alleen vanaf dat domein.
+      `*.up.railway.app`: `payload.config.ts` zet `SITE_URL` in de `csrf`-lijst, dus
+      inloggen met een cookie lukt alleen vanaf dat domein. Zet nooit `serverURL`, dat
+      breekt media-afbeeldingen via next/image.
 - [ ] Het andere domein (www tegenover zonder www) stuurt door naar `SITE_URL`, via DNS of
       de registrar. Doet het dat niet, dan krijgt het noindex en is er geen dubbele
       content, maar ook geen doorverwijzing.
