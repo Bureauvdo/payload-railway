@@ -67,7 +67,13 @@ export default buildConfig({
     },
   },
   collections: [Media, Users].map(withHistory),
-  globals: allGlobals.map((g) => ({ versions: { max: HISTORY }, ...g })),
+  // custom.path (URL van de pagina, voor sitemap en SEO) ook naar admin.custom: custom zelf
+  // komt niet in de admin, het Google-voorbeeld en de zoekwoord-check lezen hem daar.
+  globals: allGlobals.map((g) => ({
+    versions: { max: HISTORY },
+    ...g,
+    admin: { ...g.admin, custom: { path: g.custom?.path, ...g.admin?.custom } },
+  })),
   editor,
   // SMTP of Microsoft 365, gekozen via env-vars; zonder → mails alleen in de console. Zie docs/EMAIL.md.
   email: emailAdapter(),

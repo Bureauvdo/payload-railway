@@ -2,7 +2,7 @@
 //   1. src/content/<slug>.ts        (velden)
 //   2. registreren in globals.ts
 //   3. src/app/(frontend)/<route>/page.tsx  (route)
-//   4. npm run generate:types
+//   4. npm run generate:types (+ generate:importmap)
 //
 // Twee manieren:
 //   npm run new:page                → interactieve wizard (stap voor stap)
@@ -188,6 +188,8 @@ export const ${camel} = {
   label: '${label}',
   access: { read: () => true },
   admin: { group: 'Content' },
+  // URL van de pagina: sitemap (noindex/uitsluiten) en het Google-voorbeeld in de admin.
+  custom: { path: '/${route}' },
   fields: [
 ${fields.map(fieldSource).join('\n')}
     seoFields,
@@ -209,6 +211,8 @@ ${fields.map(fieldSource).join('\n')}
   // 4. types
   console.log('… 4. npm run generate:types')
   execSync('npm run generate:types', { cwd: root, stdio: 'inherit' })
+  // seoFields gebruikt admin-componenten (tekenteller, Google-voorbeeld): die in de import-map.
+  execSync('npm run generate:importmap', { cwd: root, stdio: 'inherit' })
 
   console.log(`
 ✅ Pagina '${slug}' aangemaakt.
@@ -258,6 +262,7 @@ function pageSource(slug, pascal, fields) {
 
   return `import { ${imports.join(', ')} } from '@/content'
 import { seoMetadata } from '@/content/seo'
+import { SeoExtras } from '@/content/SeoExtras'
 
 // Titel + omschrijving voor Google. Admin (SEO-tab) wint van deze defaults.
 export async function generateMetadata() {
@@ -271,6 +276,7 @@ export default async function ${pascal}Page() {
 
   return (
     <article>
+      <SeoExtras seo={c.seo} />
 ${body}
     </article>
   )
