@@ -2,7 +2,7 @@ import { UploadWarning as UploadWarning_39f989188ba865591eedaf1746041f54 } from 
 import { AltCounter as AltCounter_39f989188ba865591eedaf1746041f54 } from '../../../components/admin/media/MediaHints'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { WordCount as WordCount_dd989685c0d97d24533e73f17b8ccc0c } from '@/components/admin/seo'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -30,6 +30,7 @@ import { GooglePreview as GooglePreview_dd989685c0d97d24533e73f17b8ccc0c } from 
 import { CharCount as CharCount_dd989685c0d97d24533e73f17b8ccc0c } from '@/components/admin/seo'
 import { FocusKeywordCheck as FocusKeywordCheck_dd989685c0d97d24533e73f17b8ccc0c } from '@/components/admin/seo'
 import { ShareLink as ShareLink_527ba26d89789f26f7034a241c3c4517 } from '../../../components/admin/preview/ShareLink'
+import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -39,7 +40,7 @@ export const importMap = {
   "/components/admin/media/MediaHints#AltCounter": AltCounter_39f989188ba865591eedaf1746041f54,
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "@/components/admin/seo#WordCount": WordCount_dd989685c0d97d24533e73f17b8ccc0c,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -67,6 +68,7 @@ export const importMap = {
   "@/components/admin/seo#CharCount": CharCount_dd989685c0d97d24533e73f17b8ccc0c,
   "@/components/admin/seo#FocusKeywordCheck": FocusKeywordCheck_dd989685c0d97d24533e73f17b8ccc0c,
   "/components/admin/preview/ShareLink#ShareLink": ShareLink_527ba26d89789f26f7034a241c3c4517,
+  "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

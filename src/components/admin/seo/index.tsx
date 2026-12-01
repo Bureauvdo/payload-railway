@@ -55,6 +55,15 @@ export function CharCount({ path, min, max }: { path: string; min?: number; max:
   return <div style={note(false)}>{n} tekens (mik op {range}).</div>
 }
 
+// Woordenteller, bv. onder "Kort antwoord" (eis 2.12). clientProps: { min, max }.
+export function WordCount({ path, min, max }: { path: string; min: number; max: number }) {
+  const value = useFormFields(([f]) => f[path]?.value)
+  const n = typeof value === 'string' ? value.split(/\s+/).filter(Boolean).length : 0
+  if (!n) return null
+  const warn = n < min || n > max
+  return <div style={note(warn)}>{n} woorden{warn ? `: mik op ${min}–${max}.` : '.'}</div>
+}
+
 // Melding onder het focus-zoekwoord (eis 4.11).
 export function FocusKeywordCheck({ path }: { path: string }) {
   const p = usePage(path)

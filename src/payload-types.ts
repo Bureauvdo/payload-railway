@@ -70,6 +70,7 @@ export interface Config {
   collections: {
     media: Media;
     users: User;
+    'seo-pages': SeoPage;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -86,6 +87,7 @@ export interface Config {
   collectionsSelect: {
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'seo-pages': SeoPagesSelect<false> | SeoPagesSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -256,6 +258,137 @@ export interface User {
   collection: 'users';
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-pages".
+ */
+export interface SeoPage {
+  id: number;
+  title: string;
+  /**
+   * Leeg = de titel. Zet je zelf een H1 bovenaan de tekst, dan vervalt deze.
+   */
+  h1?: string | null;
+  layout?: ('template' | 'custom') | null;
+  /**
+   * Bovenaan de pagina en de standaard meta description. 40–60 woorden: het antwoord op de zoekvraag in één alinea.
+   */
+  shortAnswer?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Komt tussen kruimelpad en footer. Precies één <h1>. Scripts, iframes, formulieren en on…-attributen worden weggefilterd; class, id, style en data-track blijven.
+   */
+  customHtml?: string | null;
+  /**
+   * Begin elke selector met .seo-custom (bv. .seo-custom h1 { … }), anders raakt hij de hele site.
+   */
+  customCss?: string | null;
+  /**
+   * Optioneel: een galerij onder de tekst. Een afbeelding midden in de tekst voeg je in de editor toe.
+   */
+  gallery?: (number | Media)[] | null;
+  seo?: {
+    /**
+     * Titel in Google. 50–60 tekens, belangrijkste zoekwoord vooraan; de merknaam plakt de site er zelf achter.
+     */
+    title?: string | null;
+    /**
+     * Tekst onder de titel in Google. 120–155 tekens, met een duidelijke reden om te klikken.
+     */
+    description?: string | null;
+    /**
+     * Het zoekwoord waarop deze pagina moet scoren. Zet het in de title, de H1 en de URL.
+     */
+    focusKeyword?: string | null;
+    /**
+     * Alleen invullen als een andere pagina het origineel is (bv. /diensten/seo of https://…). Leeg = deze pagina zelf.
+     */
+    canonical?: string | null;
+    /**
+     * De pagina verdwijnt ook uit de sitemap.
+     */
+    noindex?: boolean | null;
+    nofollow?: boolean | null;
+    excludeFromSitemap?: boolean | null;
+    /**
+     * Op LinkedIn, Facebook, WhatsApp. Leeg = de meta title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leeg = de meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * 1200 × 630 pixels. Leeg = de standaardafbeelding van de site.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Eén object of een lijst objecten met "@context": "https://schema.org". Test het resultaat in de Rich Results Test.
+     */
+    jsonLd?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    /**
+     * Alleen voor deze pagina, bv. een conversiecode op de bedankpagina. Komt alleen op het live domein. Kan het via Google Tag Manager, doe het dan daar.
+     */
+    pageCode?: string | null;
+  };
+  /**
+   * Laatste deel van de URL. Leeg = uit de titel. Kleine letters en koppeltekens.
+   */
+  slug?: string | null;
+  /**
+   * Bepaalt de URL: onder "Diensten" wordt het /diensten/<slug>.
+   */
+  parent?: (number | null) | SeoPage;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | SeoPage;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Volgt uit slug en bovenliggende pagina. Een vaste pagina van de site op dezelfde URL gaat voor.
+   */
+  path?: string | null;
+  /**
+   * Daarna geeft de URL een 404 en verdwijnt de pagina uit de sitemap. Leeg = blijft online.
+   */
+  offlineAt?: string | null;
+  updatedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * API keys control which collections, resources, tools, and prompts MCP clients can access
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -408,6 +541,10 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
+        relationTo: 'seo-pages';
+        value: number | SeoPage;
+      } | null)
+    | ({
         relationTo: 'payload-mcp-api-keys';
         value: number | PayloadMcpApiKey;
       } | null)
@@ -526,6 +663,59 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-pages_select".
+ */
+export interface SeoPagesSelect<T extends boolean = true> {
+  title?: T;
+  h1?: T;
+  layout?: T;
+  shortAnswer?: T;
+  body?: T;
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  customHtml?: T;
+  customCss?: T;
+  gallery?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+        canonical?: T;
+        noindex?: T;
+        nofollow?: T;
+        excludeFromSitemap?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        image?: T;
+        jsonLd?: T;
+        pageCode?: T;
+      };
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  path?: T;
+  offlineAt?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -960,6 +1150,10 @@ export interface TaskSchedulePublish {
   input: {
     type?: ('publish' | 'unpublish') | null;
     locale?: string | null;
+    doc?: {
+      relationTo: 'seo-pages';
+      value: number | SeoPage;
+    } | null;
     global?: ('home' | 'settings' | 'company') | null;
     user?:
       | ({

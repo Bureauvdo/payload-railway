@@ -14,8 +14,7 @@ import { validateHeadings } from './toc'
 
 // Collecties waarnaar je in de tekst intern linkt (pagina zoeken en kiezen; de link
 // volgt de pagina als haar URL verandert). Leeg = alleen externe links.
-// TODO integratie: 'seo-pages' hierin zetten.
-const LINKABLE: CollectionSlug[] = []
+const LINKABLE: CollectionSlug[] = ['seo-pages']
 
 const relField: Field = {
   name: 'rel',

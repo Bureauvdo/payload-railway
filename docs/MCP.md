@@ -9,8 +9,12 @@ De wijziging staat direct live: geen deploy, geen Git- of Railway-toegang nodig.
 Elke geldige key mag **alle content-pagina's (globals) lezen en bijwerken**. Een nieuwe pagina
 (`npm run new:page`) komt er vanzelf bij.
 
-**Collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet je ze
-open in `src/content/mcp.ts`:
+**SEO-pagina's** (`seo-pages`, zie [SEO-PAGES.md](SEO-PAGES.md)) staan standaard open: zoeken,
+aanmaken en bijwerken. Nieuwe pagina's zijn een concept; publiceren = `_status: 'published'`
+meesturen.
+
+**Andere collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet je ze
+open in `src/content/mcp.ts` (een entry voor `seo-pages` daar overschrijft de standaard):
 
 ```ts
 export const mcpCollections = {

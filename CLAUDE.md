@@ -64,6 +64,7 @@ docs/
   TROUBLESHOOTING.md      ← concrete build/deploy failures we hit, and their fixes
   MAINTAINING.md          ← running this across many client sites + template fixes
   SEO.md                  ← SEO per page, noindex/SITE_URL, sitemap, redirects, go-live checklist
+  SEO-PAGES.md            ← SEO-pagina's: collection seo-pages, template per site, eigen HTML, preview
   MCP.md                  ← colleagues edit copy via Claude Code (/api/mcp, per-person API keys)
   EMAIL.md                ← outgoing mail: choose SMTP or Microsoft 365 at go-live (env vars)
 ```
@@ -197,6 +198,7 @@ conflicts:
 |---|---|
 | `src/content/index.tsx`, `src/content/seo.ts`, `src/content/consent.tsx`, `src/content/ConsentEmbed.tsx`, `src/content/head.tsx` (helpers) | `src/content/<slug>.ts` (your pages' fields) |
 | `src/app/robots.ts`, `src/app/sitemap.ts` | `redirects.json` (old URLs → new, per site) |
+| `src/collections/SeoPages.ts`, `src/content/seo-pages.ts`, `src/content/Breadcrumbs.tsx`, `src/app/(frontend)/[...slug]/page.tsx` (SEO-pagina's) | `src/app/(frontend)/[...slug]/SeoPageTemplate.tsx` (de SEO-pagina-template in eigen stijl) |
 | `scripts/*` | `src/app/(frontend)/**` (routes, layout, CSS) |
 | `src/payload.config.ts`, `src/email.ts`, `next.config.ts`, configs | your Tailwind classes / design |
 | `.github/workflows/ci.yml` (thin call to the template's `payload-ci.yml@ci-v1`; change CI there, see docs/MAINTAINING.md) | |

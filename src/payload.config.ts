@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 import { buildConfig, type Access, type CollectionConfig, type GlobalConfig } from 'payload'
@@ -8,6 +9,7 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { SeoPages } from './collections/SeoPages'
 import { emailAdapter } from './email'
 import { contentGlobals } from './content/globals'
 import { editor } from './content/editor'
@@ -15,6 +17,7 @@ import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
 import { livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
 import { SITE_URL } from './content/seo'
+import { pagePath } from './content/seo-pages'
 import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
 import { migrations } from './migrations'
 
@@ -31,7 +34,9 @@ const dirname = path.dirname(filename)
 const allGlobals = [...contentGlobals, ...coreGlobals]
 const globalSlugs = allGlobals.map((g) => g.slug)
 const contentAccess = { find: true, update: true }
-const collectionEntries = Object.entries(mcpCollections)
+// SEO-pagina's staan standaard open voor MCP (core); src/content/mcp.ts mag dat per site overschrijven.
+const mcpAll: typeof mcpCollections = { 'seo-pages': { find: true, create: true, update: true }, ...mcpCollections }
+const collectionEntries = Object.entries(mcpAll)
 // Same key name the plugin uses internally (its toCamelCase).
 const camel = (s: string) => s.replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
 // Each user sees and manages only their own keys. Plugin 3.90 does this itself;
@@ -52,7 +57,7 @@ const ownKeysAccess = {
 // `_<slug>_v` table, so adding a page still needs `npm run migrate:create` as usual.
 const HISTORY = 50
 const withHistory = (c: CollectionConfig): CollectionConfig =>
-  c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
+  c.slug in mcpAll ? { versions: { maxPerDoc: HISTORY }, ...c } : c
 
 // Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
 // preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
@@ -83,9 +88,9 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
-    livePreview: livePreview(globalSlugs),
+    livePreview: livePreview(globalSlugs, ['seo-pages']),
   },
-  collections: [Media, Users].map(withHistory),
+  collections: [Media, Users, SeoPages].map(withHistory),
   globals: allGlobals.map(withDrafts),
   endpoints: [previewLinkEndpoint],
   // Jobs-runner voor ingeplande publicaties (schedulePublish zet ze in de queue 'default'):
@@ -117,6 +122,11 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    // SEO-pagina's onder een bovenliggende pagina: de URL volgt de hiërarchie (/diensten/seo).
+    nestedDocsPlugin({
+      collections: ['seo-pages'],
+      generateURL: (docs) => pagePath(docs.map((d) => d.slug)),
+    }),
     mcpPlugin({
       collections: Object.fromEntries(collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }])),
       globals: Object.fromEntries(globalSlugs.map((slug) => [slug, { enabled: contentAccess }])),
