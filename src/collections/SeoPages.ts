@@ -6,6 +6,7 @@ import { previewLinkField } from '../content/preview'
 import { seoTab } from '../content/seo'
 import { countH1, online } from '../content/seo-pages'
 import { slugify } from '../content/toc'
+import { redirectOnPathChange } from '../content/redirects'
 import { stampUpdatedBy, updatedByField } from '../content/versions'
 
 // SEO-pagina's: de marketeer maakt zelf pagina's aan (concept, voorbeeldlink, inplannen,
@@ -63,6 +64,8 @@ export const SeoPages: CollectionConfig = {
       ({ data }) => ({ ...data, path: data.breadcrumbs?.at(-1)?.url || null }),
       stampUpdatedBy,
     ],
+    // Ander pad na publiceren → automatisch een 301 van oud naar nieuw (eis 4.4).
+    afterChange: [redirectOnPathChange],
   },
   fields: [
     {

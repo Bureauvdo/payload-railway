@@ -39,3 +39,7 @@ npm-debug.log*
 # Playwright
 /test-results/
 /playwright-report/
+
+# CSV-import/-export uit de admin (plugin-import-export) zonder S3
+/imports
+/exports
