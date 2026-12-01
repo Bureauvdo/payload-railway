@@ -2,13 +2,11 @@ import React from 'react'
 
 import { getContent, Img, Rich } from '@/content'
 import { seoMetadata } from '@/content/seo'
-import { SeoExtras } from '@/content/SeoExtras'
 
 export async function generateMetadata() {
-  const c = await getContent('home')
-  return seoMetadata(c.seo, {
+  return seoMetadata(null, {
     title: 'Welkom',
-    description: 'Bewerk deze tekst in /admin. Titel en omschrijving pas je aan onder SEO op de homepage, zonder developer.',
+    description: 'Bewerk deze tekst in /admin. Zet seoFields in de content-groep om titel en omschrijving in de admin te beheren.',
     path: '/',
   })
 }
@@ -29,7 +27,6 @@ export default async function HomePage() {
       <section className="prose">
         <Rich field={c.intro} />
       </section>
-      <SeoExtras seo={c.seo} />
     </>
   )
 }
