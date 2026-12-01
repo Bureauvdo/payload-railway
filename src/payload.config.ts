@@ -1,6 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 import { buildConfig, type Access, type CollectionConfig } from 'payload'
@@ -11,6 +10,8 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { emailAdapter } from './email'
 import { contentGlobals } from './content/globals'
+import { editor } from './content/editor'
+import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
 import { SITE_URL } from './content/seo'
 import { migrations } from './migrations'
@@ -25,7 +26,8 @@ const dirname = path.dirname(filename)
 // ponytail: all-or-nothing per key. Per-entity checkboxes would add DB columns
 // that differ per site (= a migration per site); add them only when a key must
 // be limited to some pages.
-const globalSlugs = contentGlobals.map((g) => g.slug)
+const allGlobals = [...contentGlobals, ...coreGlobals]
+const globalSlugs = allGlobals.map((g) => g.slug)
 const contentAccess = { find: true, update: true }
 const collectionEntries = Object.entries(mcpCollections)
 // Same key name the plugin uses internally (its toCamelCase).
@@ -65,8 +67,8 @@ export default buildConfig({
     },
   },
   collections: [Media, Users].map(withHistory),
-  globals: contentGlobals.map((g) => ({ versions: { max: HISTORY }, ...g })),
-  editor: lexicalEditor(),
+  globals: allGlobals.map((g) => ({ versions: { max: HISTORY }, ...g })),
+  editor,
   // SMTP of Microsoft 365, gekozen via env-vars; zonder → mails alleen in de console. Zie docs/EMAIL.md.
   email: emailAdapter(),
   secret: process.env.PAYLOAD_SECRET || '',
