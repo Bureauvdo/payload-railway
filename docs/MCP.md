@@ -45,6 +45,15 @@ Elke pagina, en elke collection die via MCP open staat, bewaart zijn laatste 50 
 Open de pagina in `/admin` → tab **Versions** → kies een versie → **Restore**. Dat werkt voor
 wijzigingen van Claude en van mensen.
 
+## Concepten
+
+Pagina's hebben concepten (zie [CONTENT.md](CONTENT.md)). Een wijziging via Claude wordt
+standaard **gepubliceerd** en staat dus direct live. Wil je eerst kijken? Vraag Claude
+"sla op als concept" (de tool heeft `draft: true`); publiceer daarna in de admin.
+
+Let op: staat er in de admin nog een niet-gepubliceerd concept van die pagina, dan publiceert
+een wijziging via Claude dat concept mee (Payload bouwt elke versie op de laatste versie).
+
 ## Goed om te weten
 
 - Keys horen bij één omgeving (staging of productie) en reizen niet mee met `npm run promote`.

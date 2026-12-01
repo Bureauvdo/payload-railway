@@ -1,6 +1,7 @@
 // ponytail: server-only module (uses getPayload). Only import from server
 // components. Add the `server-only` package if you want a hard compile guard.
 import { RichText } from '@payloadcms/richtext-lexical/react'
+import { draftMode } from 'next/headers'
 import NextImage from 'next/image'
 import { getPayload, type GlobalSlug } from 'payload'
 import React from 'react'
@@ -13,9 +14,16 @@ export { contentGlobals } from './globals'
 
 // Fetch a content group's filled-in values, fully typed (c.heroTitle, c.heroImage …).
 // depth: 2 resolves upload fields into full Media objects.
+// Normaal de gepubliceerde versie; in draft mode (voorbeeldlink/live preview, zie
+// src/content/preview.ts) de laatst opgeslagen versie, ook als die nog concept is.
+// cron: true start de jobs-runner (ingeplande publicaties) ook als alleen bezoekers de server
+// raken; de admin doet dat zelf al.
+// ponytail: na een herstart loopt de runner pas vanaf het eerste request. Gaat dat knellen
+// (site zonder verkeer), voeg dan een Railway-cron toe die /api/payload-jobs/run aanroept.
 export async function getContent<T extends GlobalSlug>(slug: T) {
-  const payload = await getPayload({ config: await config })
-  return payload.findGlobal({ slug, depth: 2 })
+  const payload = await getPayload({ config: await config, cron: true })
+  const { isEnabled: draft } = await draftMode()
+  return payload.findGlobal({ slug, depth: 2, draft })
 }
 
 // Render an upload field. Pass through width/height/className/priority etc.

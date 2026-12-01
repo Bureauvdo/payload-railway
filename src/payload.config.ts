@@ -2,7 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
-import { buildConfig, type Access, type CollectionConfig } from 'payload'
+import { buildConfig, type Access, type CollectionConfig, type GlobalConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -13,7 +13,9 @@ import { contentGlobals } from './content/globals'
 import { editor } from './content/editor'
 import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
+import { livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
 import { SITE_URL } from './content/seo'
+import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -46,12 +48,28 @@ const ownKeysAccess = {
 
 // History: every content page, and every collection open to MCP, keeps its last
 // 50 versions — admin → Versions → Restore undoes an edit (also one by Claude).
-// No drafts: the site keeps reading the latest save. A page/collection can set
-// its own `versions` to override. Each one gets a `_<slug>_v` table, so adding a
-// page still needs `npm run migrate:create` as usual.
+// A page/collection can set its own `versions` to override. Each one gets a
+// `_<slug>_v` table, so adding a page still needs `npm run migrate:create` as usual.
 const HISTORY = 50
 const withHistory = (c: CollectionConfig): CollectionConfig =>
   c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
+
+// Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
+// preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
+// versie; concepten alleen in draft mode (src/content/preview.ts). Zie docs/CONTENT.md.
+const withDrafts = (g: GlobalConfig): GlobalConfig => ({
+  versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
+  ...g,
+  // custom.path (URL van de pagina, voor sitemap en SEO) ook naar admin.custom: custom zelf
+  // komt niet in de admin, het Google-voorbeeld en de zoekwoord-check lezen hem daar.
+  admin: { ...g.admin, custom: { path: g.custom?.path, ...g.admin?.custom } },
+  fields: [...g.fields, previewLinkField, updatedByField],
+  hooks: {
+    ...g.hooks,
+    beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+    beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
+  },
+})
 
 export default buildConfig({
   // Live domein vertrouwen (SITE_URL, alleen op production). Payload neemt de origin dan
@@ -65,15 +83,14 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    livePreview: livePreview(globalSlugs),
   },
   collections: [Media, Users].map(withHistory),
-  // custom.path (URL van de pagina, voor sitemap en SEO) ook naar admin.custom: custom zelf
-  // komt niet in de admin, het Google-voorbeeld en de zoekwoord-check lezen hem daar.
-  globals: allGlobals.map((g) => ({
-    versions: { max: HISTORY },
-    ...g,
-    admin: { ...g.admin, custom: { path: g.custom?.path, ...g.admin?.custom } },
-  })),
+  globals: allGlobals.map(withDrafts),
+  endpoints: [previewLinkEndpoint],
+  // Jobs-runner voor ingeplande publicaties (schedulePublish zet ze in de queue 'default'):
+  // elke minuut kijken, op de langlopende Railway-server. Zie getContent() voor de start.
+  jobs: { autoRun: [{ cron: '* * * * *', queue: 'default' }] },
   editor,
   // SMTP of Microsoft 365, gekozen via env-vars; zonder → mails alleen in de console. Zie docs/EMAIL.md.
   email: emailAdapter(),
