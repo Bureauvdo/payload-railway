@@ -1,6 +1,17 @@
 import React from 'react'
 
 import { getContent, Img, Rich } from '@/content'
+import { seoMetadata } from '@/content/seo'
+import { SeoExtras } from '@/content/SeoExtras'
+
+export async function generateMetadata() {
+  const c = await getContent('home')
+  return seoMetadata(c.seo, {
+    title: 'Welkom',
+    description: 'Bewerk deze tekst in /admin. Titel en omschrijving pas je aan onder SEO op de homepage, zonder developer.',
+    path: '/',
+  })
+}
 
 // Default page. You build the layout; Payload supplies the text/images.
 // Fields live in src/content/home.ts and are edited at /admin.
@@ -18,6 +29,7 @@ export default async function HomePage() {
       <section className="prose">
         <Rich field={c.intro} />
       </section>
+      <SeoExtras seo={c.seo} />
     </>
   )
 }

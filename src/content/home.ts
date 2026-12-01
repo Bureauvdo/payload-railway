@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { rich } from './rich'
+import { seoFields } from './seo'
 
 // The editable content for the home page — like an ACF field group.
 // Non-devs fill these in at /admin → Content → Home page.
@@ -27,5 +28,6 @@ export const home: GlobalConfig = {
     { name: 'heroImage', type: 'upload', relationTo: 'media' },
     { name: 'intro', type: 'richText', defaultValue: rich('Dit is de intro-tekst uit het ontwerp.') },
     { name: 'text2', type: 'richText' },
+    seoFields,
   ],
 }

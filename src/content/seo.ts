@@ -170,7 +170,8 @@ export function seoMetadata(
 ): Metadata {
   const title = seo?.title || d.title
   const description = seo?.description || d.description
-  const image = seo?.image && typeof seo.image === 'object' ? seo.image.url : null
+  // Uitsnede 1200×630 op het focuspunt (media-maat `og`); oudere uploads hebben die nog niet.
+  const image = seo?.image && typeof seo.image === 'object' ? seo.image.sizes?.og?.url || seo.image.url : null
   return {
     title,
     description,

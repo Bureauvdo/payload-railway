@@ -1,4 +1,7 @@
+import { draftMode } from 'next/headers'
 import React from 'react'
+
+import { RefreshOnSave } from '@/components/admin/preview/RefreshOnSave'
 
 import { OrganizationJsonLd } from './company'
 import { isLiveHost, Usercentrics } from './consent'
@@ -37,6 +40,16 @@ const inject = (html: string, where: 'head' | 'body') => {
 //   6. <Tracking />: page_view per route en UTM's/klik-ID's bewaren (9.9, 9.13)
 // Zie docs/SEO.md.
 export async function SiteHead() {
+  // Voorbeeld (draft mode): live preview ververst bij elke autosave; geen tracking, zodat
+  // het bekijken van concepten de cijfers niet vervuilt.
+  if ((await draftMode()).isEnabled) {
+    return (
+      <>
+        <RefreshOnSave />
+        <OrganizationJsonLd />
+      </>
+    )
+  }
   if (!(await isLiveHost())) return <OrganizationJsonLd />
 
   const s = await getContent('settings')

@@ -35,7 +35,8 @@ const relField: Field = {
 function makeEditor(allowH1: boolean) {
   const provider = lexicalEditor({
     features: ({ defaultFeatures }) => [
-      ...defaultFeatures.filter((f) => f.key !== 'heading' && f.key !== 'link'),
+      // Zonder 'relationship': die heeft geen weergave op de site (toonde "unknown node").
+      ...defaultFeatures.filter((f) => !['heading', 'link', 'relationship'].includes(f.key)),
       HeadingFeature({
         enabledHeadingSizes: allowH1 ? ['h1', 'h2', 'h3', 'h4'] : ['h2', 'h3', 'h4'],
       }),
