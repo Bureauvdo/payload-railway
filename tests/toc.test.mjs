@@ -25,7 +25,9 @@ test('validateHeadings', () => {
   assert.equal(validateHeadings(undefined), true)
   assert.equal(validateHeadings(doc(['h2', 'a'], ['h3', 'b'], ['h2', 'c'], ['h3', 'd'], ['h4', 'e'])), true)
   assert.match(validateHeadings(doc(['h2', 'a'], ['h4', 'b'])), /na een H2 volgt een H4/)
-  assert.match(validateHeadings(doc(['h3', 'a'])), /Begin met een H2/)
+  // Onder een vaste kop in de route mag een tekst met een lager niveau beginnen.
+  assert.equal(validateHeadings(doc(['h4', 'a'], ['h4', 'b'])), true)
+  assert.match(validateHeadings(doc(['h3', 'a'], ['h5', 'b'])), /na een H3 volgt een H5/)
   assert.match(validateHeadings(doc(['h1', 'a'], ['h2', 'b'])), /geen H1/)
   assert.equal(validateHeadings(doc(['h1', 'a'], ['h2', 'b']), { allowH1: true }), true)
   assert.equal(validateHeadings(doc(['h2', 'b']), { allowH1: true }), true)
