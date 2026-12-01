@@ -55,12 +55,11 @@ export function validateHeadings(
     return 'Gebruik in deze tekst geen H1: de paginatitel (H1) staat al op de pagina. Begin met een H2.'
   if (h1s > 1) return 'Gebruik maximaal één H1 per pagina.'
   if (h1s && levels[0] !== 1) return 'De H1 moet de eerste kop van de tekst zijn.'
-  let prev = 1
-  for (const [i, l] of levels.entries()) {
-    if (l > prev + 1)
-      return i === 0
-        ? `De eerste kop is een H${l}. Begin met een H2 (de H1 is de paginatitel).`
-        : `Kopniveau overgeslagen: na een H${prev} volgt een H${l}. Gebruik eerst een H${prev + 1}.`
+  // De eerste kop mag elk niveau zijn: een tekst kan onder een vaste kop in de route staan
+  // (bv. onder een H3-titel beginnen met een H4). Daarna geen niveaus overslaan.
+  let prev = levels[0] ?? 1
+  for (const l of levels) {
+    if (l > prev + 1) return `Kopniveau overgeslagen: na een H${prev} volgt een H${l}. Gebruik eerst een H${prev + 1}.`
     prev = l
   }
   return true
