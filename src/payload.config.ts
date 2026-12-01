@@ -64,8 +64,6 @@ const ownKeysAccess = {
 // `_<slug>_v` table, so adding a page still needs `npm run migrate:create` as usual.
 const HISTORY = 50
 // Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
-// _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden.
-// Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
 // _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden. SEO-pagina's
 // hebben eigen versions (drafts).
 const withHistory = (c: CollectionConfig): CollectionConfig =>
