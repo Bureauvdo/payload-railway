@@ -31,6 +31,12 @@ const nextConfig: NextConfig = {
         ...(siteHost && { missing: [{ type: 'host' as const, value: siteHost.replace(/\./g, '\\.') }] }),
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
+      // Voorbeeldmodus (draft mode, src/content/preview.ts) nooit in Google, ook niet op het live domein.
+      {
+        source: '/:path*',
+        has: [{ type: 'cookie' as const, key: '__prerender_bypass' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
     ]
   },
   // 301's van oude URL's (bv. de vorige website) → redirects.json. Zie docs/SEO.md.

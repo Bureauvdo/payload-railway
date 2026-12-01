@@ -19,11 +19,33 @@ editor in productie aanpast.
 
 > Lokaal voer je alleen wegwerp-testcontent in (je lokale database) — die promoveer je niet.
 
+## Concept, publiceren en voorbeeld bekijken
+
+Elke global (content-pagina's en core-globals) werkt met concepten (`payload.config.ts`,
+`withDrafts`):
+
+- **Concept opslaan:** de admin slaat tijdens het typen automatisch op als concept
+  (autosave). De live site verandert pas bij **Publish changes**.
+- **Inplannen:** naast Publish → **Schedule publish** met datum en tijd. De jobs-runner
+  (`jobs.autoRun`, elke minuut) publiceert het concept dan; binnen ± een minuut live.
+- **Live preview:** knop **Live preview** in de pagina; de site naast het formulier, met
+  mobiel/tablet/desktop. Hij ververst bij elke autosave.
+- **Deelbare voorbeeldlink:** sidebar → **Maak voorbeeldlink**. Werkt zonder login, 7 dagen
+  geldig, altijd `noindex`. Toont de laatst opgeslagen versie, ook een concept. Wie de link
+  opent ziet in die browser alle concepten tot hij sluit of `/next/exit-preview` opent.
+- **Wie wat wanneer:** de sidebar toont *Laatst aangepast door*; elke versie bewaart dat.
+
+Welke URL bij een global hoort: `custom: { path: '/contact' }` op de global, anders `/`.
+
+Hoe het werkt: de site leest altijd de gepubliceerde versie. `/next/preview` (getekende
+link of ingelogde admin) zet Next draft mode aan; dan leest `getContent()` de laatste
+versie, ook als die concept is. Code: `src/content/preview.ts` en `src/content/versions.ts`.
+
 ## Historie (versies)
 
 Elke content-pagina bewaart zijn laatste 50 versies (`payload.config.ts`), net als elke
 collection die via MCP open staat. Terugzetten: pagina openen in `/admin` → **Versions** →
-**Restore**. Er zijn geen drafts: wat je opslaat staat direct live.
+**Restore**.
 
 Elke pagina krijgt daarvoor een eigen `_<slug>_v`-tabel. Een nieuwe pagina vraagt dus,
 zoals altijd, om `npm run migrate:create`.
