@@ -9,8 +9,10 @@ De wijziging staat direct live: geen deploy, geen Git- of Railway-toegang nodig.
 Elke geldige key mag **alle content-pagina's (globals) lezen en bijwerken**. Een nieuwe pagina
 (`npm run new:page`) komt er vanzelf bij.
 
-**Collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet je ze
-open in `src/content/mcp.ts`:
+**Redirects** (lezen, aanmaken, bijwerken) en **404-meldingen** (lezen, bijwerken) staan
+standaard open, zodat de SEO-specialist ze ook via Claude beheert (zie [SEO.md](SEO.md)).
+Andere **collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet
+je ze open in `src/content/mcp.ts` (dat overschrijft ook de standaard hierboven):
 
 ```ts
 export const mcpCollections = {
@@ -41,7 +43,8 @@ databasekolommen geven, dus een migratie per site. Zie `payload.config.ts`.
 
 ## Een wijziging terugdraaien
 
-Elke pagina, en elke collection die via MCP open staat, bewaart zijn laatste 50 versies.
+Elke pagina, en elke collection die via MCP open staat, bewaart zijn laatste 50 versies
+(behalve redirects en 404-meldingen).
 Open de pagina in `/admin` → tab **Versions** → kies een versie → **Restore**. Dat werkt voor
 wijzigingen van Claude en van mensen.
 

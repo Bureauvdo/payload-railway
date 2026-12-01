@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { importExportPlugin } from '@payloadcms/plugin-import-export'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
@@ -8,6 +9,7 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { NotFoundUrls, redirects } from './collections/Redirects'
 import { emailAdapter } from './email'
 import { contentGlobals } from './content/globals'
 import { editor } from './content/editor'
@@ -22,16 +24,21 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 // MCP (/api/mcp): colleagues edit copy through Claude Code. Every valid API key
-// may read and update all content globals, plus the collections listed in
-// src/content/mcp.ts — nothing else, never delete. Keys are per person and
-// revocable in the admin under MCP → API Keys. See docs/MCP.md.
+// may read and update all content globals, the redirects and 404-meldingen (core, below),
+// plus the collections listed in src/content/mcp.ts (a site may override those) — nothing
+// else, never delete. Keys are per person and revocable in the admin under MCP → API Keys. See docs/MCP.md.
 // ponytail: all-or-nothing per key. Per-entity checkboxes would add DB columns
 // that differ per site (= a migration per site); add them only when a key must
 // be limited to some pages.
 const allGlobals = [...contentGlobals, ...coreGlobals]
 const globalSlugs = allGlobals.map((g) => g.slug)
 const contentAccess = { find: true, update: true }
-const collectionEntries = Object.entries(mcpCollections)
+const mcpAccess: typeof mcpCollections = {
+  redirects: { find: true, create: true, update: true },
+  'not-found-urls': { find: true, update: true },
+  ...mcpCollections,
+}
+const collectionEntries = Object.entries(mcpAccess)
 // Same key name the plugin uses internally (its toCamelCase).
 const camel = (s: string) => s.replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
 // Each user sees and manages only their own keys. Plugin 3.90 does this itself;
@@ -51,8 +58,17 @@ const ownKeysAccess = {
 // A page/collection can set its own `versions` to override. Each one gets a
 // `_<slug>_v` table, so adding a page still needs `npm run migrate:create` as usual.
 const HISTORY = 50
+// Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
+// _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden.
 const withHistory = (c: CollectionConfig): CollectionConfig =>
   c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
+
+// CSV/Excel-import en -export in de admin (SEO-eisen 6.2, 4.12). Synchroon: de marketeer ziet
+// meteen wat er misging. Na de merge: { slug: 'seo-pages', import: false, export: sync }.
+const sync = { disableJobsQueue: true }
+const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
+  { slug: 'redirects', import: sync, export: sync },
+]
 
 // Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
 // preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
@@ -85,7 +101,7 @@ export default buildConfig({
     },
     livePreview: livePreview(globalSlugs),
   },
-  collections: [Media, Users].map(withHistory),
+  collections: [Media, Users, NotFoundUrls].map(withHistory),
   globals: allGlobals.map(withDrafts),
   endpoints: [previewLinkEndpoint],
   // Jobs-runner voor ingeplande publicaties (schedulePublish zet ze in de queue 'default'):
@@ -117,6 +133,9 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    // Redirects in de admin (SEO-eisen 6.1–6.8), afgehandeld in src/proxy.ts. Vóór importExport.
+    redirects,
+    importExportPlugin({ collections: IMPORT_EXPORT }),
     mcpPlugin({
       collections: Object.fromEntries(collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }])),
       globals: Object.fromEntries(globalSlugs.map((slug) => [slug, { enabled: contentAccess }])),
