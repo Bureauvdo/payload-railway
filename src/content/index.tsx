@@ -23,32 +23,43 @@ export async function getContent<T extends GlobalSlug>(slug: T) {
 // live immediately — the client can still upload/override it in the admin later.
 // Use a static import (auto-sized) or a path under public/images/ (pass w/h). See
 // docs/CONTENT.md.
+// Alt: `altOverride` (bv. een alt-veld naast het upload-veld op deze pagina) wint altijd;
+// anders lege alt als de afbeelding "Decoratief" is, anders de alt uit de media, en `alt`
+// alleen als terugval. `caption` → <figure> met het bijschrift uit de media (als dat er is).
 type ImgProps = {
   field?: number | Media | null
   fallback?: React.ComponentProps<typeof NextImage>['src']
+  altOverride?: string | null
+  caption?: boolean
 } & Omit<React.ComponentProps<typeof NextImage>, 'src' | 'alt' | 'width' | 'height'> & {
     alt?: string
     width?: number
     height?: number
   }
 
-export function Img({ field, fallback, alt, width, height, ...rest }: ImgProps) {
+export function Img({ field, fallback, alt, altOverride, caption, width, height, ...rest }: ImgProps) {
   const m = field && typeof field === 'object' ? field : null
+  let img: React.ReactElement | null = null
   if (m?.url) {
-    return (
+    img = (
       <NextImage
         src={m.url}
-        alt={m.alt || alt || ''}
+        alt={altOverride || (m.decorative ? '' : m.alt || alt || '')}
         width={width ?? m.width ?? 1200}
         height={height ?? m.height ?? 800}
         {...rest}
       />
     )
+  } else if (fallback) {
+    img = <NextImage src={fallback} alt={altOverride || (alt ?? '')} width={width} height={height} {...rest} />
   }
-  if (fallback) {
-    return <NextImage src={fallback} alt={alt ?? ''} width={width} height={height} {...rest} />
-  }
-  return null
+  if (!img || !caption || !m?.caption) return img
+  return (
+    <figure>
+      {img}
+      <figcaption>{m.caption}</figcaption>
+    </figure>
+  )
 }
 
 // Render a richText field.
