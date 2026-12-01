@@ -92,9 +92,13 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     home: Home;
+    settings: Setting;
+    company: Company;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
+    settings: SettingsSelect<false> | SettingsSelect<true>;
+    company: CompanySelect<false> | CompanySelect<true>;
   };
   locale: null;
   widgets: {
@@ -450,6 +454,113 @@ export interface Home {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings".
+ */
+export interface Setting {
+  id: number;
+  /**
+   * Leeg = de env-var GTM_ID. GA4, Meta Pixel enz. zet je in GTM zelf.
+   */
+  gtmId?: string | null;
+  /**
+   * Leeg = de env-var USERCENTRICS_ID. Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).
+   */
+  usercentricsId?: string | null;
+  googleVerification?: string | null;
+  metaVerification?: string | null;
+  /**
+   * Komt na de cookiebanner en GTM.
+   */
+  headCode?: string | null;
+  bodyCode?: string | null;
+  /**
+   * Standaard mag elke bot de site lezen. Zoekbots blokkeren = de site verdwijnt als bron uit ChatGPT, Perplexity, Claude of Copilot. Trainingsbots blokkeren is een keuze per klant.
+   */
+  blockedBots?:
+    | (
+        | 'OAI-SearchBot'
+        | 'ChatGPT-User'
+        | 'PerplexityBot'
+        | 'Perplexity-User'
+        | 'Claude-SearchBot'
+        | 'Claude-User'
+        | 'Bingbot'
+        | 'GPTBot'
+        | 'ClaudeBot'
+        | 'Google-Extended'
+        | 'CCBot'
+        | 'Applebot-Extended'
+      )[]
+    | null;
+  /**
+   * Wordt letterlijk toegevoegd, bv. "User-agent: *" + "Disallow: /bedankt". /admin is altijd geblokkeerd.
+   */
+  robotsExtra?: string | null;
+  /**
+   * Markdown voor AI-assistenten: wat doet het bedrijf, voor wie, belangrijkste diensten. De naam en omschrijving (Bedrijfsgegevens) en de lijst met pagina's komen er vanzelf bij.
+   */
+  llmsTxt?: string | null;
+  notFound: {
+    title: string;
+    text?: string | null;
+    links?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company".
+ */
+export interface Company {
+  id: number;
+  name?: string | null;
+  /**
+   * Eén of twee zinnen: wat doet het bedrijf, voor wie. Voor Google en AI (llms.txt).
+   */
+  description?: string | null;
+  /**
+   * Bij voorkeur PNG of SVG.
+   */
+  logo?: (number | null) | Media;
+  address?: {
+    street?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+  };
+  phone?: string | null;
+  email?: string | null;
+  kvk?: string | null;
+  /**
+   * Eén regel per blok gelijke tijden, bv. ma t/m vr 09:00–17:00. Gesloten dagen weglaten.
+   */
+  openingHours?:
+    | {
+        days: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+        opens: string;
+        closes: string;
+        id?: string | null;
+      }[]
+    | null;
+  socials?: {
+    linkedin?: string | null;
+    instagram?: string | null;
+    facebook?: string | null;
+    tiktok?: string | null;
+    youtube?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
 export interface HomeSelect<T extends boolean = true> {
@@ -458,6 +569,77 @@ export interface HomeSelect<T extends boolean = true> {
   heroImage?: T;
   intro?: T;
   text2?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings_select".
+ */
+export interface SettingsSelect<T extends boolean = true> {
+  gtmId?: T;
+  usercentricsId?: T;
+  googleVerification?: T;
+  metaVerification?: T;
+  headCode?: T;
+  bodyCode?: T;
+  blockedBots?: T;
+  robotsExtra?: T;
+  llmsTxt?: T;
+  notFound?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company_select".
+ */
+export interface CompanySelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  logo?: T;
+  address?:
+    | T
+    | {
+        street?: T;
+        postalCode?: T;
+        city?: T;
+        country?: T;
+      };
+  phone?: T;
+  email?: T;
+  kvk?: T;
+  openingHours?:
+    | T
+    | {
+        days?: T;
+        opens?: T;
+        closes?: T;
+        id?: T;
+      };
+  socials?:
+    | T
+    | {
+        linkedin?: T;
+        instagram?: T;
+        facebook?: T;
+        tiktok?: T;
+        youtube?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

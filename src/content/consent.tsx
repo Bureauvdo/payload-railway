@@ -11,12 +11,11 @@ export async function isLiveHost() {
 }
 
 // Usercentrics-cookiebanner (Browser UI v2). Wordt gerenderd door <SiteHead />
-// (src/content/head.tsx), na de Consent Mode v2-default en vóór GTM. Laadt alleen als
-// USERCENTRICS_ID gezet is én het request op het live domein binnenkomt.
+// (src/content/head.tsx), na de Consent Mode v2-default en vóór GTM, met het ID uit
+// Instellingen (of USERCENTRICS_ID). Laadt alleen als het request op het live domein binnenkomt.
 // Teksten, styling, diensten en de Google Consent Mode-schakelaar staan per klant in
 // Usercentrics zelf; Usercentrics pusht de consent-update. Zie docs/SEO.md.
-export async function Usercentrics() {
-  const id = process.env.USERCENTRICS_ID
+export async function Usercentrics({ id = process.env.USERCENTRICS_ID }: { id?: string | null } = {}) {
   if (!id || !(await isLiveHost())) return null
 
   return (
