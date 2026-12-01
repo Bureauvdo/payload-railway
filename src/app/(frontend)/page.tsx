@@ -1,6 +1,15 @@
 import React from 'react'
 
 import { getContent, Img, Rich } from '@/content'
+import { seoMetadata } from '@/content/seo'
+
+export async function generateMetadata() {
+  return seoMetadata(null, {
+    title: 'Welkom',
+    description: 'Bewerk deze tekst in /admin. Zet seoFields in de content-groep om titel en omschrijving in de admin te beheren.',
+    path: '/',
+  })
+}
 
 // Default page. You build the layout; Payload supplies the text/images.
 // Fields live in src/content/home.ts and are edited at /admin.

@@ -1,33 +1,49 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { importExportPlugin } from '@payloadcms/plugin-import-export'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
-import { buildConfig, type Access, type CollectionConfig } from 'payload'
+import { buildConfig, type Access, type CollectionConfig, type GlobalConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { NotFoundUrls, redirects } from './collections/Redirects'
+import { SeoPages } from './collections/SeoPages'
 import { emailAdapter } from './email'
 import { contentGlobals } from './content/globals'
+import { editor } from './content/editor'
+import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
+import { livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
 import { SITE_URL } from './content/seo'
+import { pagePath } from './content/seo-pages'
+import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 // MCP (/api/mcp): colleagues edit copy through Claude Code. Every valid API key
-// may read and update all content globals, plus the collections listed in
-// src/content/mcp.ts — nothing else, never delete. Keys are per person and
-// revocable in the admin under MCP → API Keys. See docs/MCP.md.
+// may read and update all content globals, the redirects and 404-meldingen (core, below),
+// plus the collections listed in src/content/mcp.ts (a site may override those) — nothing
+// else, never delete. Keys are per person and revocable in the admin under MCP → API Keys. See docs/MCP.md.
 // ponytail: all-or-nothing per key. Per-entity checkboxes would add DB columns
 // that differ per site (= a migration per site); add them only when a key must
 // be limited to some pages.
-const globalSlugs = contentGlobals.map((g) => g.slug)
+const allGlobals = [...contentGlobals, ...coreGlobals]
+const globalSlugs = allGlobals.map((g) => g.slug)
 const contentAccess = { find: true, update: true }
-const collectionEntries = Object.entries(mcpCollections)
+// Core-collections standaard open voor MCP; src/content/mcp.ts mag dat per site overschrijven.
+const mcpAccess: typeof mcpCollections = {
+  'seo-pages': { find: true, create: true, update: true },
+  redirects: { find: true, create: true, update: true },
+  'not-found-urls': { find: true, update: true },
+  ...mcpCollections,
+}
+const collectionEntries = Object.entries(mcpAccess)
 // Same key name the plugin uses internally (its toCamelCase).
 const camel = (s: string) => s.replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''))
 // Each user sees and manages only their own keys. Plugin 3.90 does this itself;
@@ -44,12 +60,41 @@ const ownKeysAccess = {
 
 // History: every content page, and every collection open to MCP, keeps its last
 // 50 versions — admin → Versions → Restore undoes an edit (also one by Claude).
-// No drafts: the site keeps reading the latest save. A page/collection can set
-// its own `versions` to override. Each one gets a `_<slug>_v` table, so adding a
-// page still needs `npm run migrate:create` as usual.
+// A page/collection can set its own `versions` to override. Each one gets a
+// `_<slug>_v` table, so adding a page still needs `npm run migrate:create` as usual.
 const HISTORY = 50
+// Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
+// _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden.
+// Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
+// _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden. SEO-pagina's
+// hebben eigen versions (drafts).
 const withHistory = (c: CollectionConfig): CollectionConfig =>
   c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
+
+// CSV/Excel-import en -export in de admin (SEO-eisen 6.2, 4.12). Synchroon: de marketeer ziet
+// meteen wat er misging. SEO-pagina's alleen export: het overzicht van title/description/noindex.
+const sync = { disableJobsQueue: true }
+const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
+  { slug: 'redirects', import: sync, export: sync },
+  { slug: 'seo-pages', import: false, export: sync },
+]
+
+// Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
+// preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
+// versie; concepten alleen in draft mode (src/content/preview.ts). Zie docs/CONTENT.md.
+const withDrafts = (g: GlobalConfig): GlobalConfig => ({
+  versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
+  ...g,
+  // custom.path (URL van de pagina, voor sitemap en SEO) ook naar admin.custom: custom zelf
+  // komt niet in de admin, het Google-voorbeeld en de zoekwoord-check lezen hem daar.
+  admin: { ...g.admin, custom: { path: g.custom?.path, ...g.admin?.custom } },
+  fields: [...g.fields, previewLinkField, updatedByField],
+  hooks: {
+    ...g.hooks,
+    beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+    beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
+  },
+})
 
 export default buildConfig({
   // Live domein vertrouwen (SITE_URL, alleen op production). Payload neemt de origin dan
@@ -63,10 +108,15 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    livePreview: livePreview(globalSlugs, ['seo-pages']),
   },
-  collections: [Media, Users].map(withHistory),
-  globals: contentGlobals.map((g) => ({ versions: { max: HISTORY }, ...g })),
-  editor: lexicalEditor(),
+  collections: [Media, Users, SeoPages, NotFoundUrls].map(withHistory),
+  globals: allGlobals.map(withDrafts),
+  endpoints: [previewLinkEndpoint],
+  // Jobs-runner voor ingeplande publicaties (schedulePublish zet ze in de queue 'default'):
+  // elke minuut kijken, op de langlopende Railway-server. Zie getContent() voor de start.
+  jobs: { autoRun: [{ cron: '* * * * *', queue: 'default' }] },
+  editor,
   // SMTP of Microsoft 365, gekozen via env-vars; zonder → mails alleen in de console. Zie docs/EMAIL.md.
   email: emailAdapter(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -92,6 +142,14 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    // SEO-pagina's onder een bovenliggende pagina: de URL volgt de hiërarchie (/diensten/seo).
+    nestedDocsPlugin({
+      collections: ['seo-pages'],
+      generateURL: (docs) => pagePath(docs.map((d) => d.slug)),
+    }),
+    // Redirects in de admin (SEO-eisen 6.1–6.8), afgehandeld in src/proxy.ts. Vóór importExport.
+    redirects,
+    importExportPlugin({ collections: IMPORT_EXPORT }),
     mcpPlugin({
       collections: Object.fromEntries(collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }])),
       globals: Object.fromEntries(globalSlugs.map((slug) => [slug, { enabled: contentAccess }])),

@@ -70,18 +70,36 @@ export interface Config {
   collections: {
     media: Media;
     users: User;
+    'seo-pages': SeoPage;
+    'not-found-urls': NotFoundUrl;
+    redirects: Redirect;
+    exports: Export;
+    imports: Import;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
+    'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'payload-folders': {
+      documentsAndFolders: 'payload-folders' | 'media';
+    };
+  };
   collectionsSelect: {
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'seo-pages': SeoPagesSelect<false> | SeoPagesSelect<true>;
+    'not-found-urls': NotFoundUrlsSelect<false> | NotFoundUrlsSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    exports: ExportsSelect<false> | ExportsSelect<true>;
+    imports: ImportsSelect<false> | ImportsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
+    'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -92,9 +110,13 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     home: Home;
+    settings: Setting;
+    company: Company;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
+    settings: SettingsSelect<false> | SettingsSelect<true>;
+    company: CompanySelect<false> | CompanySelect<true>;
   };
   locale: null;
   widgets: {
@@ -102,7 +124,15 @@ export interface Config {
   };
   user: User | PayloadMcpApiKey;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      createCollectionExport: TaskCreateCollectionExport;
+      createCollectionImport: TaskCreateCollectionImport;
+      schedulePublish: TaskSchedulePublish;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -149,11 +179,20 @@ export interface PayloadMcpApiKeyAuthOperations {
 export interface Media {
   id: number;
   /**
-   * Describe the image for screen readers and SEO.
+   * Beschrijf wat er te zien is, voor schermlezers en Google. Max. 125 tekens.
    */
-  alt: string;
+  alt?: string | null;
+  /**
+   * Puur sfeerbeeld zonder betekenis: de site toont dan een lege alt (alt="").
+   */
+  decorative?: boolean | null;
+  /**
+   * Optioneel. Verschijnt onder de afbeelding waar de pagina dat toont.
+   */
+  caption?: string | null;
   prefix?: string | null;
   _objectKey?: string | null;
+  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -165,6 +204,42 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -191,6 +266,256 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-pages".
+ */
+export interface SeoPage {
+  id: number;
+  title: string;
+  /**
+   * Leeg = de titel. Zet je zelf een H1 bovenaan de tekst, dan vervalt deze.
+   */
+  h1?: string | null;
+  layout?: ('template' | 'custom') | null;
+  /**
+   * Bovenaan de pagina en de standaard meta description. 40–60 woorden: het antwoord op de zoekvraag in één alinea.
+   */
+  shortAnswer?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Komt tussen kruimelpad en footer. Precies één <h1>. Scripts, iframes, formulieren en on…-attributen worden weggefilterd; class, id, style en data-track blijven.
+   */
+  customHtml?: string | null;
+  /**
+   * Begin elke selector met .seo-custom (bv. .seo-custom h1 { … }), anders raakt hij de hele site.
+   */
+  customCss?: string | null;
+  /**
+   * Optioneel: een galerij onder de tekst. Een afbeelding midden in de tekst voeg je in de editor toe.
+   */
+  gallery?: (number | Media)[] | null;
+  seo?: {
+    /**
+     * Titel in Google. 50–60 tekens, belangrijkste zoekwoord vooraan; de merknaam plakt de site er zelf achter.
+     */
+    title?: string | null;
+    /**
+     * Tekst onder de titel in Google. 120–155 tekens, met een duidelijke reden om te klikken.
+     */
+    description?: string | null;
+    /**
+     * Het zoekwoord waarop deze pagina moet scoren. Zet het in de title, de H1 en de URL.
+     */
+    focusKeyword?: string | null;
+    /**
+     * Alleen invullen als een andere pagina het origineel is (bv. /diensten/seo of https://…). Leeg = deze pagina zelf.
+     */
+    canonical?: string | null;
+    /**
+     * De pagina verdwijnt ook uit de sitemap.
+     */
+    noindex?: boolean | null;
+    nofollow?: boolean | null;
+    excludeFromSitemap?: boolean | null;
+    /**
+     * Op LinkedIn, Facebook, WhatsApp. Leeg = de meta title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leeg = de meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * 1200 × 630 pixels. Leeg = de standaardafbeelding van de site.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Eén object of een lijst objecten met "@context": "https://schema.org". Test het resultaat in de Rich Results Test.
+     */
+    jsonLd?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    /**
+     * Alleen voor deze pagina, bv. een conversiecode op de bedankpagina. Komt alleen op het live domein. Kan het via Google Tag Manager, doe het dan daar.
+     */
+    pageCode?: string | null;
+  };
+  /**
+   * Laatste deel van de URL. Leeg = uit de titel. Kleine letters en koppeltekens.
+   */
+  slug?: string | null;
+  /**
+   * Bepaalt de URL: onder "Diensten" wordt het /diensten/<slug>.
+   */
+  parent?: (number | null) | SeoPage;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | SeoPage;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Volgt uit slug en bovenliggende pagina. Een vaste pagina van de site op dezelfde URL gaat voor.
+   */
+  path?: string | null;
+  /**
+   * Daarna geeft de URL een 404 en verdwijnt de pagina uit de sitemap. Leeg = blijft online.
+   */
+  offlineAt?: string | null;
+  updatedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * URL's waarop bezoekers een 404 kregen, vaakst bekeken bovenaan. Open er een, vul "Doorsturen naar" in en sla op: de 301 staat dan in Redirects en de melding verdwijnt.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found-urls".
+ */
+export interface NotFoundUrl {
+  id: number;
+  path: string;
+  hits?: number | null;
+  lastSeen?: string | null;
+  /**
+   * /nieuwe-pagina of https://… — na opslaan staat de 301 in Redirects.
+   */
+  redirectTo?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Oude URL → nieuwe URL, binnen een minuut live. Map in één keer: /oud/* → /nieuw/* (de rest van het pad gaat mee). Importeren uit Excel: sla op als CSV met de kolommen from, to_url en type (301, 302 of 410), bv. "/oude-pagina,/nieuwe-pagina,301", en kies Import in het menu rechtsboven.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * Pad zonder domein, bv. /oude-pagina of /oud/* voor een hele map.
+   */
+  from: string;
+  type: '301' | '302' | '410';
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?: {
+      relationTo: 'seo-pages';
+      value: number | SeoPage;
+    } | null;
+    /**
+     * /nieuwe-pagina, /nieuw/* of https://andere-site.nl/…
+     */
+    url?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports".
+ */
+export interface Export {
+  id: number;
+  name?: string | null;
+  format: 'csv' | 'json';
+  limit?: number | null;
+  page?: number | null;
+  sort?: string | null;
+  sortOrder?: ('asc' | 'desc') | null;
+  drafts?: ('yes' | 'no') | null;
+  selectionToUse?: ('currentSelection' | 'currentFilters' | 'all') | null;
+  fields?: string[] | null;
+  collectionSlug: string;
+  where?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports".
+ */
+export interface Import {
+  id: number;
+  collectionSlug: string;
+  importMode?: ('create' | 'update' | 'upsert') | null;
+  matchField?: string | null;
+  status?: ('pending' | 'completed' | 'partial' | 'failed') | null;
+  summary?: {
+    imported?: number | null;
+    updated?: number | null;
+    total?: number | null;
+    issues?: number | null;
+    issueDetails?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * API keys control which collections, resources, tools, and prompts MCP clients can access
@@ -239,6 +564,98 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'createCollectionExport' | 'createCollectionImport' | 'schedulePublish';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'createCollectionExport' | 'createCollectionImport' | 'schedulePublish') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -253,8 +670,24 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
+        relationTo: 'seo-pages';
+        value: number | SeoPage;
+      } | null)
+    | ({
+        relationTo: 'not-found-urls';
+        value: number | NotFoundUrl;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
+      } | null)
+    | ({
         relationTo: 'payload-mcp-api-keys';
         value: number | PayloadMcpApiKey;
+      } | null)
+    | ({
+        relationTo: 'payload-folders';
+        value: number | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user:
@@ -314,8 +747,11 @@ export interface PayloadMigration {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  decorative?: T;
+  caption?: T;
   prefix?: T;
   _objectKey?: T;
+  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -327,6 +763,20 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        og?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -353,6 +803,146 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-pages_select".
+ */
+export interface SeoPagesSelect<T extends boolean = true> {
+  title?: T;
+  h1?: T;
+  layout?: T;
+  shortAnswer?: T;
+  body?: T;
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  customHtml?: T;
+  customCss?: T;
+  gallery?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+        canonical?: T;
+        noindex?: T;
+        nofollow?: T;
+        excludeFromSitemap?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        image?: T;
+        jsonLd?: T;
+        pageCode?: T;
+      };
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  path?: T;
+  offlineAt?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "not-found-urls_select".
+ */
+export interface NotFoundUrlsSelect<T extends boolean = true> {
+  path?: T;
+  hits?: T;
+  lastSeen?: T;
+  redirectTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  type?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports_select".
+ */
+export interface ExportsSelect<T extends boolean = true> {
+  name?: T;
+  format?: T;
+  limit?: T;
+  page?: T;
+  sort?: T;
+  sortOrder?: T;
+  drafts?: T;
+  selectionToUse?: T;
+  fields?: T;
+  collectionSlug?: T;
+  where?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports_select".
+ */
+export interface ImportsSelect<T extends boolean = true> {
+  collectionSlug?: T;
+  importMode?: T;
+  matchField?: T;
+  status?: T;
+  summary?:
+    | T
+    | {
+        imported?: T;
+        updated?: T;
+        total?: T;
+        issues?: T;
+        issueDetails?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys_select".
  */
 export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
@@ -373,6 +963,49 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders_select".
+ */
+export interface PayloadFoldersSelect<T extends boolean = true> {
+  name?: T;
+  folder?: T;
+  documentsAndFolders?: T;
+  folderType?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -445,6 +1078,119 @@ export interface Home {
     };
     [k: string]: unknown;
   } | null;
+  updatedBy?: (number | null) | User;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings".
+ */
+export interface Setting {
+  id: number;
+  /**
+   * Leeg = de env-var GTM_ID. GA4, Meta Pixel enz. zet je in GTM zelf.
+   */
+  gtmId?: string | null;
+  /**
+   * Leeg = de env-var USERCENTRICS_ID. Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).
+   */
+  usercentricsId?: string | null;
+  googleVerification?: string | null;
+  metaVerification?: string | null;
+  /**
+   * Komt na de cookiebanner en GTM.
+   */
+  headCode?: string | null;
+  bodyCode?: string | null;
+  /**
+   * Standaard mag elke bot de site lezen. Zoekbots blokkeren = de site verdwijnt als bron uit ChatGPT, Perplexity, Claude of Copilot. Trainingsbots blokkeren is een keuze per klant.
+   */
+  blockedBots?:
+    | (
+        | 'OAI-SearchBot'
+        | 'ChatGPT-User'
+        | 'PerplexityBot'
+        | 'Perplexity-User'
+        | 'Claude-SearchBot'
+        | 'Claude-User'
+        | 'Bingbot'
+        | 'GPTBot'
+        | 'ClaudeBot'
+        | 'Google-Extended'
+        | 'CCBot'
+        | 'Applebot-Extended'
+      )[]
+    | null;
+  /**
+   * Wordt letterlijk toegevoegd, bv. "User-agent: *" + "Disallow: /bedankt". /admin is altijd geblokkeerd.
+   */
+  robotsExtra?: string | null;
+  /**
+   * Markdown voor AI-assistenten: wat doet het bedrijf, voor wie, belangrijkste diensten. De naam en omschrijving (Bedrijfsgegevens) en de lijst met pagina's komen er vanzelf bij.
+   */
+  llmsTxt?: string | null;
+  notFound: {
+    title: string;
+    text?: string | null;
+    links?:
+      | {
+          label: string;
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  updatedBy?: (number | null) | User;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company".
+ */
+export interface Company {
+  id: number;
+  name?: string | null;
+  /**
+   * Eén of twee zinnen: wat doet het bedrijf, voor wie. Voor Google en AI (llms.txt).
+   */
+  description?: string | null;
+  /**
+   * Bij voorkeur PNG of SVG.
+   */
+  logo?: (number | null) | Media;
+  address?: {
+    street?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+  };
+  phone?: string | null;
+  email?: string | null;
+  kvk?: string | null;
+  /**
+   * Eén regel per blok gelijke tijden, bv. ma t/m vr 09:00–17:00. Gesloten dagen weglaten.
+   */
+  openingHours?:
+    | {
+        days: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+        opens: string;
+        closes: string;
+        id?: string | null;
+      }[]
+    | null;
+  socials?: {
+    linkedin?: string | null;
+    instagram?: string | null;
+    facebook?: string | null;
+    tiktok?: string | null;
+    youtube?: string | null;
+  };
+  updatedBy?: (number | null) | User;
+  _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -458,6 +1204,83 @@ export interface HomeSelect<T extends boolean = true> {
   heroImage?: T;
   intro?: T;
   text2?: T;
+  updatedBy?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "settings_select".
+ */
+export interface SettingsSelect<T extends boolean = true> {
+  gtmId?: T;
+  usercentricsId?: T;
+  googleVerification?: T;
+  metaVerification?: T;
+  headCode?: T;
+  bodyCode?: T;
+  blockedBots?: T;
+  robotsExtra?: T;
+  llmsTxt?: T;
+  notFound?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+      };
+  updatedBy?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company_select".
+ */
+export interface CompanySelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  logo?: T;
+  address?:
+    | T
+    | {
+        street?: T;
+        postalCode?: T;
+        city?: T;
+        country?: T;
+      };
+  phone?: T;
+  email?: T;
+  kvk?: T;
+  openingHours?:
+    | T
+    | {
+        days?: T;
+        opens?: T;
+        closes?: T;
+        id?: T;
+      };
+  socials?:
+    | T
+    | {
+        linkedin?: T;
+        instagram?: T;
+        facebook?: T;
+        tiktok?: T;
+        youtube?: T;
+      };
+  updatedBy?: T;
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -471,6 +1294,81 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCreateCollectionExport".
+ */
+export interface TaskCreateCollectionExport {
+  input: {
+    id: string;
+    name: string;
+    batchSize?: number | null;
+    collectionSlug: 'media' | 'users' | 'seo-pages' | 'not-found-urls' | 'redirects' | 'exports' | 'imports';
+    drafts?: ('yes' | 'no') | null;
+    exportCollection: string;
+    fields?: string[] | null;
+    format: 'csv' | 'json';
+    limit?: number | null;
+    locale?: string | null;
+    maxLimit?: number | null;
+    page?: number | null;
+    sort?: string | null;
+    userCollection?: string | null;
+    userID?: string | null;
+    where?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCreateCollectionImport".
+ */
+export interface TaskCreateCollectionImport {
+  input: {
+    importId: string;
+    importCollection: string;
+    userID?: string | null;
+    userCollection?: string | null;
+    batchSize?: number | null;
+    debug?: boolean | null;
+    defaultVersionStatus?: ('draft' | 'published') | null;
+    maxLimit?: number | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSchedulePublish".
+ */
+export interface TaskSchedulePublish {
+  input: {
+    type?: ('publish' | 'unpublish') | null;
+    locale?: string | null;
+    doc?: {
+      relationTo: 'seo-pages';
+      value: number | SeoPage;
+    } | null;
+    global?: ('home' | 'settings' | 'company') | null;
+    user?:
+      | ({
+          relationTo: 'users';
+          value: number | User;
+        } | null)
+      | ({
+          relationTo: 'payload-mcp-api-keys';
+          value: number | PayloadMcpApiKey;
+        } | null);
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

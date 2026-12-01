@@ -15,6 +15,8 @@ export const home: GlobalConfig = {
   label: 'Home page',
   access: { read: () => true },
   admin: { group: 'Content' },
+  // De URL van deze pagina: sitemap (noindex/uitsluiten) en het Google-voorbeeld in de admin.
+  custom: { path: '/' },
   fields: [
     { name: 'heroTitle', type: 'text', required: true, defaultValue: 'Welkom' },
     {

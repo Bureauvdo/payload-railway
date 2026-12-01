@@ -9,8 +9,15 @@ De wijziging staat direct live: geen deploy, geen Git- of Railway-toegang nodig.
 Elke geldige key mag **alle content-pagina's (globals) lezen en bijwerken**. Een nieuwe pagina
 (`npm run new:page`) komt er vanzelf bij.
 
-**Collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet je ze
-open in `src/content/mcp.ts`:
+**SEO-pagina's** (`seo-pages`, zie [SEO-PAGES.md](SEO-PAGES.md)) staan standaard open: zoeken,
+aanmaken en bijwerken. Nieuwe pagina's zijn een concept; publiceren = `_status: 'published'`
+meesturen.
+
+**Redirects** (lezen, aanmaken, bijwerken) en **404-meldingen** (lezen, bijwerken) staan
+standaard open, zodat de SEO-specialist ze ook via Claude beheert (zie [SEO.md](SEO.md)).
+
+**Andere collections** (bv. losse projecten of producten) staan standaard dicht. Per site zet je ze
+open in `src/content/mcp.ts` (dat overschrijft de standaard hierboven):
 
 ```ts
 export const mcpCollections = {
@@ -41,9 +48,19 @@ databasekolommen geven, dus een migratie per site. Zie `payload.config.ts`.
 
 ## Een wijziging terugdraaien
 
-Elke pagina, en elke collection die via MCP open staat, bewaart zijn laatste 50 versies.
+Elke pagina, en elke collection die via MCP open staat, bewaart zijn laatste 50 versies
+(behalve redirects en 404-meldingen).
 Open de pagina in `/admin` → tab **Versions** → kies een versie → **Restore**. Dat werkt voor
 wijzigingen van Claude en van mensen.
+
+## Concepten
+
+Pagina's hebben concepten (zie [CONTENT.md](CONTENT.md)). Een wijziging via Claude wordt
+standaard **gepubliceerd** en staat dus direct live. Wil je eerst kijken? Vraag Claude
+"sla op als concept" (de tool heeft `draft: true`); publiceer daarna in de admin.
+
+Let op: staat er in de admin nog een niet-gepubliceerd concept van die pagina, dan publiceert
+een wijziging via Claude dat concept mee (Payload bouwt elke versie op de laatste versie).
 
 ## Goed om te weten
 

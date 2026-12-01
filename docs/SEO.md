@@ -9,7 +9,8 @@ Wat de template regelt, en wat je per site moet doen.
 | **Noindex op alles behalve het echte domein.** Elke response krijgt `X-Robots-Tag: noindex, nofollow`, tenzij de host gelijk is aan `SITE_URL`. Dus `*.up.railway.app`, staging en een site zonder `SITE_URL` komen nooit in Google. | `next.config.ts` |
 | `/robots.txt`: alles mag behalve `/admin`; met de sitemap-regel als `SITE_URL` gezet is | `src/app/robots.ts` |
 | `/sitemap.xml`: alle vaste routes onder `(frontend)`, automatisch bij de build | `src/app/sitemap.ts` |
-| 301-redirects van oude URL's | `redirects.json` |
+| **Redirects in de admin** (301, 302, 410, hele mappen, CSV-import/-export) en een **404-overzicht**, zie *Redirects en 404's* hieronder | `src/collections/Redirects.ts`, `src/proxy.ts` |
+| 301-redirects in code (developer) | `redirects.json` |
 | Velden voor SEO-titel, -omschrijving en social-afbeelding in de admin, plus een helper voor de metadata | `src/content/seo.ts` |
 | **Cookiebanner (Usercentrics)** alleen op het echte domein, als `USERCENTRICS_ID` gezet is | `src/content/consent.tsx`, via `<SiteHead />` (`src/content/head.tsx`) |
 | **Google Tag Manager + Consent Mode v2** (default `denied`) alleen op het echte domein, als `GTM_ID` gezet is | `src/content/head.tsx` (`<SiteHead />`) |
@@ -32,6 +33,39 @@ Wat de template regelt, en wat je per site moet doen.
    Zonder admin-velden geef je `null` mee: `seoMetadata(null, { … })`.
 3. **Eén `<h1>` per pagina** en een `alt`-tekst bij elke afbeelding.
 4. **Dynamische routes** (`[slug]`) voeg je toe aan `extra` in `src/app/sitemap.ts`.
+
+## Redirects en 404's
+
+**Marketeer (admin → SEO & marketing):**
+
+- **Redirects:** *Van* is het oude pad zonder domein (`/oude-pagina`), *Naar* een pad op de
+  eigen site of een volledige URL. Soort **301** (permanent, standaard), **302** (tijdelijk)
+  of **410 – bewust verwijderd** (geen doel; Google haalt de pagina sneller weg dan bij een 404).
+  Binnen ± een minuut live. Een query-string (`?utm_source=…`) gaat mee naar het doel.
+- **Hele map:** `/oud/*` → `/nieuw/*` stuurt `/oud/a/b` door naar `/nieuw/a/b`. Zonder `*` in
+  het doel gaat alles naar die ene URL. Een exacte redirect gaat voor een map.
+- **Importeren (bv. bij de overstap van een oude site):** zet in Excel de kolommen `from`,
+  `to_url` en `type` (301, 302 of 410), sla op als CSV (komma's) en kies in de lijst Redirects
+  rechtsboven **Import**. Voorbeeld:
+  ```csv
+  from,to_url,type
+  /oude-pagina,/nieuwe-pagina,301
+  /oud/*,/nieuw/*,301
+  /actie-2023,,410
+  ```
+  **Export** (zelfde menu) geeft dezelfde kolommen terug.
+- **404-meldingen:** URL's waarop bezoekers een 404 kregen, vaakst bovenaan (bots en bestanden
+  zoals `.png` of `/wp-…` worden overgeslagen). Open er een, vul *Doorsturen naar* in en sla
+  op: de 301 staat in Redirects en de melding verdwijnt.
+- Wijzigt de URL van een pagina met een eigen URL-veld, dan maakt de site zelf een 301 van
+  oud naar nieuw en past bestaande redirects naar de oude URL aan (geen ketens).
+
+**Developer:** `src/proxy.ts` handelt de redirects af. Hij haalt de tabel ± elke minuut op via
+`/next/redirects` (geen databasequery per request); lukt dat niet, dan werkt de site gewoon
+zonder. De proxy slaat `/admin`, `/api`, `/_next`, `/next/` en bestanden over (oude
+`.html`/`.php`/`.asp(x)`-URL's niet). `redirects.json` blijft voor redirects die in code horen
+(bv. bij het hernoemen van een route-map); die gaan vóór de admin-redirects. Pagina's die een
+404 geven loggen dat met `logNotFound(path)` uit `src/content/not-found-log.ts`.
 
 ## Cookiebanner (Usercentrics)
 
@@ -123,11 +157,9 @@ tracking-scripts. De template laadt alleen de GTM-container, met Google Consent 
       de registrar. Doet het dat niet, dan krijgt het noindex en is er geen dubbele
       content, maar ook geen doorverwijzing.
 - [ ] **Vervangt de site een bestaande website?** Zet alle oude URL's die anders worden
-      in `redirects.json`, anders verlies je hun ranking:
-      ```json
-      [{ "source": "/oude-pagina", "destination": "/nieuwe-pagina", "permanent": true }]
-      ```
-      Haal de oude URL's uit de oude `sitemap.xml` of uit Search Console → Pagina's.
+      in admin → Redirects (CSV-import, zie *Redirects en 404's*), anders verlies je hun
+      ranking. Haal de oude URL's uit de oude `sitemap.xml` of uit Search Console → Pagina's.
+      Kijk de eerste weken bij 404-meldingen wat er nog mist.
 - [ ] Controle: `curl -sI https://www.klant.nl | grep -i robots`. Dit moet **leeg** zijn. En
       `https://www.klant.nl/sitemap.xml` moet alle pagina's tonen.
 - [ ] Sitemap ingediend in Google Search Console.

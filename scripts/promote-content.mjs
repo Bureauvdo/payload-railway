@@ -6,7 +6,11 @@
 // Copies CONTENT only. The auth/system tables are never touched, so the target
 // keeps its own admin users, sessions and migration history:
 //   users, users_sessions, payload_migrations, payload_preferences(+_rels),
-//   payload_locked_documents(+_rels), payload_kv, payload_mcp_api_keys
+//   payload_locked_documents(+_rels), payload_kv, payload_mcp_api_keys, payload_jobs(+_log)
+//
+// Drafts: concepten (versie-tabellen) en de gepubliceerde stand (hoofdtabellen) gaan allebei
+// mee. `updated_by_id` wijst daarna naar een gebruiker van de bron; die naam klopt pas weer na
+// de volgende opslag op het doel.
 //
 // Schema must already exist in the target (it does: `payload migrate` runs on
 // every Railway deploy). This only moves the data rows.
@@ -33,6 +37,9 @@ const SKIP = [
   'payload_locked_documents_rels',
   'payload_kv',
   'payload_mcp_api_keys', // per-person MCP keys, tied to this environment's users
+  // ingeplande publicaties: horen bij deze omgeving en haar gebruikers
+  'payload_jobs',
+  'payload_jobs_log',
 ]
 
 function arg(name) {
