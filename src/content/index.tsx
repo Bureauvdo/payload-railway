@@ -7,6 +7,7 @@ import React from 'react'
 
 import config from '@/payload.config'
 import type { Media } from '@/payload-types'
+import { richConverters } from './rich-converters'
 
 export { contentGlobals } from './globals'
 
@@ -62,8 +63,10 @@ export function Img({ field, fallback, alt, altOverride, caption, width, height,
   )
 }
 
-// Render a richText field.
+// Render a richText field: koppen met ankers, links met rel, afbeeldingen via next/image
+// (zie rich-converters.tsx). <Toc field={…} /> = inhoudsopgave uit de H2's.
 export function Rich({ field }: { field?: React.ComponentProps<typeof RichText>['data'] | null }) {
   if (!field) return null
-  return <RichText data={field} />
+  return <RichText data={field} converters={richConverters(field)} />
 }
+export { Toc } from './rich-converters'
