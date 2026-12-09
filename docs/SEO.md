@@ -1,26 +1,26 @@
 # SEO
 
-Wat de template regelt, en wat je per site moet doen.
+What the template handles, and what you need to do per site.
 
-## Automatisch (core)
+## Automatic (core)
 
-| Wat | Waar |
+| What | Where |
 |---|---|
-| **Noindex op alles behalve het echte domein.** Elke response krijgt `X-Robots-Tag: noindex, nofollow`, tenzij de host gelijk is aan `SITE_URL`. Dus `*.up.railway.app`, staging en een site zonder `SITE_URL` komen nooit in Google. | `next.config.ts` |
-| `/robots.txt`: alles mag behalve `/admin`; met de sitemap-regel als `SITE_URL` gezet is | `src/app/robots.ts` |
-| `/sitemap.xml`: alle vaste routes onder `(frontend)`, automatisch bij de build | `src/app/sitemap.ts` |
-| **Redirects in de admin** (301, 302, 410, hele mappen, CSV-import/-export) en een **404-overzicht**, zie *Redirects en 404's* hieronder | `src/collections/Redirects.ts`, `src/proxy.ts` |
-| 301-redirects in code (developer) | `redirects.json` |
-| Velden voor SEO-titel, -omschrijving en social-afbeelding in de admin, plus een helper voor de metadata | `src/content/seo.ts` |
-| **Cookiebanner (Usercentrics)** alleen op het echte domein, als `USERCENTRICS_ID` gezet is | `src/content/consent.tsx`, via `<SiteHead />` (`src/content/head.tsx`) |
-| **Google Tag Manager + Consent Mode v2** (default `denied`) alleen op het echte domein, als `GTM_ID` gezet is | `src/content/head.tsx` (`<SiteHead />`) |
-| Consent-facade voor embeds (Calendly, YouTube, kaarten): laadt pas met toestemming voor die dienst | `src/content/ConsentEmbed.tsx` |
+| **Noindex on everything except the real domain.** Every response gets `X-Robots-Tag: noindex, nofollow`, unless the host equals `SITE_URL`. So `*.up.railway.app`, staging and a site without `SITE_URL` never end up in Google. | `next.config.ts` |
+| `/robots.txt`: everything allowed except `/admin`; with the sitemap line when `SITE_URL` is set | `src/app/robots.ts` |
+| `/sitemap.xml`: all fixed routes under `(frontend)`, automatically at build time | `src/app/sitemap.ts` |
+| **Redirects in the admin** (301, 302, 410, whole folders, CSV import/export) and a **404 overview**, see *Redirects and 404s* below | `src/collections/Redirects.ts`, `src/proxy.ts` |
+| 301 redirects in code (developer) | `redirects.json` |
+| Fields for SEO title, description and social image in the admin, plus a helper for the metadata | `src/content/seo.ts` |
+| **Cookie banner (Usercentrics)** only on the real domain, when `USERCENTRICS_ID` is set | `src/content/consent.tsx`, via `<SiteHead />` (`src/content/head.tsx`) |
+| **Google Tag Manager + Consent Mode v2** (default `denied`) only on the real domain, when `GTM_ID` is set | `src/content/head.tsx` (`<SiteHead />`) |
+| Consent facade for embeds (Calendly, YouTube, maps): only loads with consent for that service | `src/content/ConsentEmbed.tsx` |
 
 ## Per site
 
-1. **Layout** (`src/app/(frontend)/layout.tsx`): `lang="nl"`, `metadataBase: siteUrl`, een
-   echte `title: { default, template }`, `description` en `openGraph.siteName`.
-2. **Elke pagina** heeft een eigen titel en omschrijving:
+1. **Layout** (`src/app/(frontend)/layout.tsx`): `lang="nl"`, `metadataBase: siteUrl`, a
+   real `title: { default, template }`, `description` and `openGraph.siteName`.
+2. **Every page** has its own title and description:
    ```ts
    import { seoMetadata } from '@/content/seo'
    export async function generateMetadata() {
@@ -28,66 +28,66 @@ Wat de template regelt, en wat je per site moet doen.
      return seoMetadata(c.seo, { title: 'Contact', description: '…', path: '/contact' })
    }
    ```
-   Wil de klant of marketeer titel en omschrijving zelf aanpassen? Zet dan `seoFields`
-   in de content-groep (de wizard `npm run new:page` doet dit al) en maak een migratie.
-   Zonder admin-velden geef je `null` mee: `seoMetadata(null, { … })`.
-3. **Eén `<h1>` per pagina** en een `alt`-tekst bij elke afbeelding.
-4. **Dynamische routes** (`[slug]`) voeg je toe aan `extra` in `src/app/sitemap.ts`.
+   Should the client or marketer be able to edit the title and description themselves? Then add
+   `seoFields` to the content group (the `npm run new:page` wizard already does this) and create a migration.
+   Without admin fields, pass `null`: `seoMetadata(null, { … })`.
+3. **One `<h1>` per page** and `alt` text on every image.
+4. **Dynamic routes** (`[slug]`): add them to `extra` in `src/app/sitemap.ts`.
 
-## Redirects en 404's
+## Redirects and 404s
 
-**Marketeer (admin → SEO & marketing):**
+**Marketer (admin → SEO & marketing):**
 
-- **Redirects:** *Van* is het oude pad zonder domein (`/oude-pagina`), *Naar* een pad op de
-  eigen site of een volledige URL. Soort **301** (permanent, standaard), **302** (tijdelijk)
-  of **410 – bewust verwijderd** (geen doel; Google haalt de pagina sneller weg dan bij een 404).
-  Binnen ± een minuut live. Een query-string (`?utm_source=…`) gaat mee naar het doel.
-- **Hele map:** `/oud/*` → `/nieuw/*` stuurt `/oud/a/b` door naar `/nieuw/a/b`. Zonder `*` in
-  het doel gaat alles naar die ene URL. Een exacte redirect gaat voor een map.
-- **Importeren (bv. bij de overstap van een oude site):** zet in Excel de kolommen `from`,
-  `to_url` en `type` (301, 302 of 410), sla op als CSV (komma's) en kies in de lijst Redirects
-  rechtsboven **Import**. Voorbeeld:
+- **Redirects:** *From* is the old path without the domain (`/oude-pagina`), *To* is a path on the
+  site itself or a full URL. Type **301** (permanent, default), **302** (temporary)
+  or **410 – deliberately removed** (no target; Google drops the page faster than with a 404).
+  Live within about a minute. A query string (`?utm_source=…`) is passed on to the target.
+- **Whole folder:** `/oud/*` → `/nieuw/*` redirects `/oud/a/b` to `/nieuw/a/b`. Without `*` in
+  the target, everything goes to that single URL. An exact redirect takes precedence over a folder.
+- **Import (e.g. when migrating from an old site):** in Excel, set up the columns `from`,
+  `to_url` and `type` (301, 302 or 410), save as CSV (commas) and in the Redirects list choose
+  **Import** at the top right. Example:
   ```csv
   from,to_url,type
   /oude-pagina,/nieuwe-pagina,301
   /oud/*,/nieuw/*,301
   /actie-2023,,410
   ```
-  **Export** (zelfde menu) geeft dezelfde kolommen terug.
-- **404-meldingen:** URL's waarop bezoekers een 404 kregen, vaakst bovenaan (bots en bestanden
-  zoals `.png` of `/wp-…` worden overgeslagen). Open er een, vul *Doorsturen naar* in en sla
-  op: de 301 staat in Redirects en de melding verdwijnt.
-- Wijzigt de URL van een pagina met een eigen URL-veld, dan maakt de site zelf een 301 van
-  oud naar nieuw en past bestaande redirects naar de oude URL aan (geen ketens).
+  **Export** (same menu) returns the same columns.
+- **404 reports:** URLs where visitors got a 404, most frequent first (bots and files
+  such as `.png` or `/wp-…` are skipped). Open one, fill in *Redirect to* and save:
+  the 301 is added to Redirects and the report disappears.
+- When the URL of a page with its own URL field changes, the site creates a 301 from
+  old to new itself and updates existing redirects to the old URL (no chains).
 
-**Developer:** `src/proxy.ts` handelt de redirects af. Hij haalt de tabel ± elke minuut op via
-`/next/redirects` (geen databasequery per request); lukt dat niet, dan werkt de site gewoon
-zonder. De proxy slaat `/admin`, `/api`, `/_next`, `/next/` en bestanden over (oude
-`.html`/`.php`/`.asp(x)`-URL's niet). `redirects.json` blijft voor redirects die in code horen
-(bv. bij het hernoemen van een route-map); die gaan vóór de admin-redirects. Pagina's die een
-404 geven loggen dat met `logNotFound(path)` uit `src/content/not-found-log.ts`.
+**Developer:** `src/proxy.ts` handles the redirects. It fetches the table about once a minute via
+`/next/redirects` (no database query per request); if that fails, the site simply works
+without them. The proxy skips `/admin`, `/api`, `/_next`, `/next/` and files (old
+`.html`/`.php`/`.asp(x)` URLs are not skipped). `redirects.json` remains for redirects that belong in code
+(e.g. when renaming a route folder); those take precedence over the admin redirects. Pages that return a
+404 log it with `logNotFound(path)` from `src/content/not-found-log.ts`.
 
-## Cookiebanner (Usercentrics)
+## Cookie banner (Usercentrics)
 
-Elke klant heeft een eigen Usercentrics-configuratie (settings-ID) met eigen teksten,
-styling en diensten. De template laadt alleen de banner; de inhoud regel je in
+Every client has its own Usercentrics configuration (settings ID) with its own texts,
+styling and services. The template only loads the banner; you manage the content in
 Usercentrics.
 
-1. **Railway:** zet `USERCENTRICS_ID=<settings-ID>` op de **production**-omgeving. De
-   banner laadt alleen als ook `SITE_URL` gezet is en het request op dat domein
-   binnenkomt. Railway-previews, staging en localhost krijgen niets (geen banner, geen
-   tracking). Testen kan dus alleen op het live domein.
-2. **Layout:** de `<head>` van `src/app/(frontend)/layout.tsx` bevat alleen
-   `<SiteHead />` (uit `@/content/head`). Die rendert de Consent Mode v2-default,
-   `<Usercentrics />` en GTM (zie *Google Tag Manager* hieronder). Head-code komt altijd in
-   `SiteHead`, nooit direct in de layout: de layout is site-specifiek.
-   **Bestaande sites:** zet eenmalig `<head><SiteHead /></head>` in de layout van de site
-   (en haal een losse `<Usercentrics />` weg). Vanaf dan komen head-wijzigingen zonder
-   conflict via `fleet sync`.
-3. **Embeds:** voeg elke dienst die je embedt (bv. Calendly, YouTube Video, Google Maps)
-   toe in de Usercentrics-configuratie van de klant, en render de embed met
-   `ConsentEmbed`. `service` moet gelijk zijn aan de dienstnaam in Usercentrics
-   (hoofdletters maken niet uit):
+1. **Railway:** set `USERCENTRICS_ID=<settings-ID>` on the **production** environment. The
+   banner only loads if `SITE_URL` is also set and the request comes in on that
+   domain. Railway previews, staging and localhost get nothing (no banner, no
+   tracking). So you can only test on the live domain.
+2. **Layout:** the `<head>` of `src/app/(frontend)/layout.tsx` contains only
+   `<SiteHead />` (from `@/content/head`). It renders the Consent Mode v2 default,
+   `<Usercentrics />` and GTM (see *Google Tag Manager* below). Head code always goes in
+   `SiteHead`, never directly in the layout: the layout is site-specific.
+   **Existing sites:** add `<head><SiteHead /></head>` to the site's layout once
+   (and remove a standalone `<Usercentrics />`). From then on head changes arrive without
+   conflicts via `fleet sync`.
+3. **Embeds:** add every service you embed (e.g. Calendly, YouTube Video, Google Maps)
+   to the client's Usercentrics configuration, and render the embed with
+   `ConsentEmbed`. `service` must equal the service name in Usercentrics
+   (case-insensitive):
    ```tsx
    import { ConsentEmbed } from '@/content/ConsentEmbed'
 
@@ -100,73 +100,73 @@ Usercentrics.
      track="afspraak-calendly-laden"
    />
    ```
-   Al toestemming → de iframe laadt meteen. Anders een facade met knop; een klik accepteert
-   alleen die dienst. Zonder Usercentrics (geen ID, ander domein) is het een gewone
-   klik-facade. De facade is bewust kaal: geef `className` mee en style hem per site.
-4. **Footer:** een link waarmee bezoekers hun keuze wijzigen, bv.
+   Consent already given → the iframe loads immediately. Otherwise a facade with a button; a click accepts
+   only that service. Without Usercentrics (no ID, different domain) it is a plain
+   click facade. The facade is deliberately bare: pass `className` and style it per site.
+4. **Footer:** a link that lets visitors change their choice, e.g.
    `<button onClick={() => window.UC_UI?.showSecondLayer()}>Cookie-instellingen</button>`
-   (in een client component), of de privacy-knop van Usercentrics zelf.
+   (in a client component), or Usercentrics' own privacy button.
 
 ## Google Tag Manager + Consent Mode v2
 
-De marketeers regelen tracking (GA4, Ads, Meta, …) in GTM; in de code komen geen losse
-tracking-scripts. De template laadt alleen de GTM-container, met Google Consent Mode v2.
+The marketers manage tracking (GA4, Ads, Meta, …) in GTM; no standalone
+tracking scripts go into the code. The template only loads the GTM container, with Google Consent Mode v2.
 
-1. **Railway:** zet `GTM_ID=GTM-XXXXXXX` op de **production**-omgeving. Net als de banner
-   laadt GTM alleen als `SITE_URL` gezet is en het request op dat domein binnenkomt; nooit
-   op previews, staging of localhost. Een ongeldig ID (niet `GTM-` + hoofdletters/cijfers)
-   wordt genegeerd.
-2. **Volgorde in `<head>`** (`<SiteHead />`, `src/content/head.tsx`):
-   1. Consent Mode v2-default: `ad_storage`, `ad_user_data`, `ad_personalization` en
-      `analytics_storage` op `denied`, met `wait_for_update: 2000`. Staat erin zodra GTM
-      of Usercentrics aan staat.
-   2. Usercentrics (als `USERCENTRICS_ID` gezet is). Die stuurt na de keuze van de
-      bezoeker (en bij elk bezoek met een bewaarde keuze) `gtag('consent','update',…)`.
+1. **Railway:** set `GTM_ID=GTM-XXXXXXX` on the **production** environment. Like the banner,
+   GTM only loads if `SITE_URL` is set and the request comes in on that domain; never
+   on previews, staging or localhost. An invalid ID (not `GTM-` + uppercase letters/digits)
+   is ignored.
+2. **Order in `<head>`** (`<SiteHead />`, `src/content/head.tsx`):
+   1. Consent Mode v2 default: `ad_storage`, `ad_user_data`, `ad_personalization` and
+      `analytics_storage` set to `denied`, with `wait_for_update: 2000`. Present as soon as GTM
+      or Usercentrics is enabled.
+   2. Usercentrics (when `USERCENTRICS_ID` is set). After the visitor's choice (and on every
+      visit with a stored choice) it sends `gtag('consent','update',…)`.
    3. GTM.
-3. **In Usercentrics** (Admin Interface, per klant):
-   - *Configuration → CMP Settings → Google Consent Mode* aan (bij nieuwe accounts staat
-     die al aan) en opslaan. Usercentrics pusht dan zelf de consent-update; de template
-     bouwt daar geen eigen logica voor.
-   - Gebruik voor Google-diensten de standaard-templates (Google Analytics, Google Ads,
-     …), geen eigen (custom) diensten: alleen die zijn gekoppeld aan de consent-types
+3. **In Usercentrics** (Admin Interface, per client):
+   - Turn on *Configuration → CMP Settings → Google Consent Mode* (on new accounts it is
+     already on) and save. Usercentrics then pushes the consent update itself; the template
+     builds no logic of its own for this.
+   - For Google services use the standard templates (Google Analytics, Google Ads,
+     …), not your own (custom) services: only those are linked to the consent types
      (Analytics → `analytics_storage`, Ads → `ad_storage`, `ad_user_data`,
      `ad_personalization`).
-   - Laat de *Smart Data Protector* GTM niet blokkeren (of zet hem uit): GTM moet laden,
-     Consent Mode bepaalt wat de tags doen.
+   - Do not let the *Smart Data Protector* block GTM (or turn it off): GTM must load,
+     Consent Mode decides what the tags do.
 4. **In GTM:**
-   - Gebruik tags met ingebouwde consent-checks (Google-tag/GA4, Google Ads, Floodlight,
-     Conversion Linker): die lezen Consent Mode zelf, daar is geen extra trigger nodig.
-   - Andere tags (Meta, LinkedIn, Hotjar, …): *Admin → Container settings → Enable consent
-     overview* en geef zulke tags bij *Consent settings → Require additional consent* het
-     juiste type (bv. `ad_storage`), of vuur ze op een Usercentrics-event.
-   - Zet de Usercentrics-tag niet ook nog in GTM: de banner laadt al via de code.
-   - Controle (Tag Assistant / preview op het live domein): eerst een `consent default`
-     met alles `denied`, na de keuze een `consent update` die de keuze volgt.
+   - Use tags with built-in consent checks (Google tag/GA4, Google Ads, Floodlight,
+     Conversion Linker): they read Consent Mode themselves, no extra trigger is needed.
+   - Other tags (Meta, LinkedIn, Hotjar, …): *Admin → Container settings → Enable consent
+     overview* and give those tags the right type under *Consent settings → Require additional consent*
+     (e.g. `ad_storage`), or fire them on a Usercentrics event.
+   - Do not also add the Usercentrics tag in GTM: the banner already loads via the code.
+   - Check (Tag Assistant / preview on the live domain): first a `consent default`
+     with everything `denied`, after the choice a `consent update` that follows the choice.
 
-## Livegang (checklist)
+## Go-live (checklist)
 
-- [ ] Custom domein gekoppeld in Railway.
-- [ ] **`SITE_URL=https://www.klant.nl`** gezet op de production-service (zonder `/` aan
-      het eind, precies het domein dat in Google moet komen, met of zonder `www`).
-      Railway deployt opnieuw. `SITE_URL` wordt bij de **build** ingelezen.
-      Daarna werkt de admin op production alleen nog via dat domein, niet meer via
-      `*.up.railway.app`: `payload.config.ts` zet `SITE_URL` in de `csrf`-lijst, dus
-      inloggen met een cookie lukt alleen vanaf dat domein. Zet nooit `serverURL`, dat
-      breekt media-afbeeldingen via next/image.
-- [ ] Het andere domein (www tegenover zonder www) stuurt door naar `SITE_URL`, via DNS of
-      de registrar. Doet het dat niet, dan krijgt het noindex en is er geen dubbele
-      content, maar ook geen doorverwijzing.
-- [ ] **Vervangt de site een bestaande website?** Zet alle oude URL's die anders worden
-      in admin → Redirects (CSV-import, zie *Redirects en 404's*), anders verlies je hun
-      ranking. Haal de oude URL's uit de oude `sitemap.xml` of uit Search Console → Pagina's.
-      Kijk de eerste weken bij 404-meldingen wat er nog mist.
-- [ ] Controle: `curl -sI https://www.klant.nl | grep -i robots`. Dit moet **leeg** zijn. En
-      `https://www.klant.nl/sitemap.xml` moet alle pagina's tonen.
-- [ ] Sitemap ingediend in Google Search Console.
-- [ ] E-mailprovider gekozen (SMTP of Microsoft 365) en testmail via het live domein, zie
+- [ ] Custom domain connected in Railway.
+- [ ] **`SITE_URL=https://www.klant.nl`** set on the production service (without a trailing `/`,
+      exactly the domain that should be in Google, with or without `www`).
+      Railway redeploys. `SITE_URL` is read at **build** time.
+      After that the admin on production only works via that domain, no longer via
+      `*.up.railway.app`: `payload.config.ts` puts `SITE_URL` in the `csrf` list, so
+      logging in with a cookie only works from that domain. Never set `serverURL`; that
+      breaks media images via next/image.
+- [ ] The other domain (www versus non-www) redirects to `SITE_URL`, via DNS or
+      the registrar. If it does not, it gets noindex and there is no duplicate
+      content, but no redirect either.
+- [ ] **Does the site replace an existing website?** Add all old URLs that change
+      to admin → Redirects (CSV import, see *Redirects and 404s*), or you lose their
+      ranking. Get the old URLs from the old `sitemap.xml` or from Search Console → Pages.
+      Check the 404 reports in the first few weeks for anything still missing.
+- [ ] Check: `curl -sI https://www.klant.nl | grep -i robots`. This must be **empty**. And
+      `https://www.klant.nl/sitemap.xml` must list all pages.
+- [ ] Sitemap submitted in Google Search Console.
+- [ ] Email provider chosen (SMTP or Microsoft 365) and a test email sent via the live domain, see
       [EMAIL.md](EMAIL.md).
-- [ ] Cookiebanner: `USERCENTRICS_ID` gezet op production en de banner verschijnt op het
-      live domein (zie *Cookiebanner* hierboven).
-- [ ] GTM: `GTM_ID` gezet op production, Google Consent Mode aan in Usercentrics, en in
-      Tag Assistant een `consent default` (`denied`) gevolgd door een `consent update`
-      (zie *Google Tag Manager* hierboven).
+- [ ] Cookie banner: `USERCENTRICS_ID` set on production and the banner appears on the
+      live domain (see *Cookie banner* above).
+- [ ] GTM: `GTM_ID` set on production, Google Consent Mode on in Usercentrics, and in
+      Tag Assistant a `consent default` (`denied`) followed by a `consent update`
+      (see *Google Tag Manager* above).

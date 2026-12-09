@@ -64,7 +64,7 @@ docs/
   TROUBLESHOOTING.md      ← concrete build/deploy failures we hit, and their fixes
   MAINTAINING.md          ← running this across many client sites + template fixes
   SEO.md                  ← SEO per page, noindex/SITE_URL, sitemap, redirects, go-live checklist
-  SEO-PAGES.md            ← SEO-pagina's: collection seo-pages, template per site, eigen HTML, preview
+  SEO-PAGES.md            ← SEO pages: collection seo-pages, template per site, custom HTML, preview
   MCP.md                  ← colleagues edit copy via Claude Code (/api/mcp, per-person API keys)
   EMAIL.md                ← outgoing mail: choose SMTP or Microsoft 365 at go-live (env vars)
 ```
@@ -75,19 +75,19 @@ docs/
 
 ## Commands
 
-| Command | Doet |
+| Command | Does |
 |---------|------|
-| `npm run setup` | maak `.env` aan met een unieke `PAYLOAD_SECRET` (nieuwe site) |
-| `npm run seed` | eerste admin-gebruiker (uit env) + home-content |
-| `npm run dev` | dev-server, site op `:3000`, admin op `/admin` |
-| `npm run new:page` | nieuwe bewerkbare pagina toevoegen (interactieve wizard) |
-| `npm run migrate:create` | migratie genereren tegen het Postgres-schema (na content-veld-wijziging) — zie [docs/DEPLOY-RAILWAY.md](docs/DEPLOY-RAILWAY.md) |
-| `npm run promote` | content kopiëren tussen omgevingen (staging → prod), zonder auth-tabellen — zie [docs/CONTENT.md](docs/CONTENT.md) |
-| `npm run generate:types` | Payload-types opnieuw genereren (na content-wijziging) |
-| `npm run generate:importmap` | admin import-map herbouwen (na UI-plugin-wijziging) |
+| `npm run setup` | create `.env` with a unique `PAYLOAD_SECRET` (new site) |
+| `npm run seed` | first admin user (from env) + home content |
+| `npm run dev` | dev server, site on `:3000`, admin on `/admin` |
+| `npm run new:page` | add a new editable page (interactive wizard) |
+| `npm run migrate:create` | generate a migration against the Postgres schema (after a content field change) — see [docs/DEPLOY-RAILWAY.md](docs/DEPLOY-RAILWAY.md) |
+| `npm run promote` | copy content between environments (staging → prod), without auth tables — see [docs/CONTENT.md](docs/CONTENT.md) |
+| `npm run generate:types` | regenerate Payload types (after a content change) |
+| `npm run generate:importmap` | rebuild the admin import map (after a UI plugin change) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | unit tests (Node's eigen testrunner, `tests/*.test.mjs`) |
-| `npm run build` / `npm start` | productie-build / -server |
+| `npm test` | unit tests (Node's built-in test runner, `tests/*.test.mjs`) |
+| `npm run build` / `npm start` | production build / server |
 
 ## Adding a page
 
@@ -99,7 +99,7 @@ The `slug` (in the content group) is what `getContent('slug')` uses; the **route
 name** under `(frontend)/` is the URL. They may differ (folder `nieuws/` +
 `getContent('news')` → `/nieuws`).
 
-## Snel een pagina online (mét tekst) — recept voor agents
+## Getting a page online fast (with copy) — recipe for agents
 
 Building a page from a design (copy included)? The golden rule:
 
@@ -122,9 +122,9 @@ on prompts). Getting a page online is pure structure + code; no content promotio
    ```ts
    import { rich } from './rich'
    // ...
-   { name: 'heroTitle', type: 'text', defaultValue: 'De kop uit het ontwerp' },
+   { name: 'heroTitle', type: 'text', defaultValue: 'The headline from the design' },
    { name: 'intro', type: 'richText', defaultValue: rich('Alinea 1.', 'Alinea 2.') },
-   seoFields, // import { seoFields } from './seo' — SEO-titel/omschrijving in de admin
+   seoFields, // import { seoFields } from './seo' — SEO title/description in the admin
    ```
 2. **Register** — add the group to `src/content/globals.ts` (the #1 forgotten step).
 3. **Route** — create `src/app/(frontend)/<url>/page.tsx`; read editable bits with
@@ -198,7 +198,7 @@ conflicts:
 |---|---|
 | `src/content/index.tsx`, `src/content/seo.ts`, `src/content/consent.tsx`, `src/content/ConsentEmbed.tsx`, `src/content/head.tsx` (helpers) | `src/content/<slug>.ts` (your pages' fields) |
 | `src/app/robots.ts`, `src/app/sitemap.ts`, `src/proxy.ts` (admin-redirects) | `redirects.json` (old URLs → new, per site) |
-| `src/collections/SeoPages.ts`, `src/content/seo-pages.ts`, `src/content/Breadcrumbs.tsx`, `src/app/(frontend)/[...slug]/page.tsx` (SEO-pagina's) | `src/app/(frontend)/[...slug]/SeoPageTemplate.tsx` (de SEO-pagina-template in eigen stijl) |
+| `src/collections/SeoPages.ts`, `src/content/seo-pages.ts`, `src/content/Breadcrumbs.tsx`, `src/app/(frontend)/[...slug]/page.tsx` (SEO pages) | `src/app/(frontend)/[...slug]/SeoPageTemplate.tsx` (the SEO page template in your own style) |
 | `scripts/*` | `src/app/(frontend)/**` (routes, layout, CSS) |
 | `src/payload.config.ts`, `src/email.ts`, `next.config.ts`, configs | your Tailwind classes / design |
 | `.github/workflows/ci.yml` (thin call to the template's `payload-ci.yml@ci-v1`; change CI there, see docs/MAINTAINING.md) | |

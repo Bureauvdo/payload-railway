@@ -112,8 +112,6 @@ Full guide with examples: **[docs/content-fields.md](docs/content-fields.md)**.
 
 ## Docs (read in this order)
 
-The guides in `docs/` are written in Dutch; [CLAUDE.md](CLAUDE.md) is in English.
-
 1. **[docs/NEW-SITE.md](docs/NEW-SITE.md)** — start a site: copy the template, deploy on Railway, point Railway at your copy.
 2. **[docs/DEVELOPING.md](docs/DEVELOPING.md)** — day-to-day local development.
 3. **[docs/content-fields.md](docs/content-fields.md)** — add pages & fields (with examples).

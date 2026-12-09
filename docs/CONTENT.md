@@ -1,106 +1,106 @@
-# Content: structuur, invoeren en promoveren
+# Content: structure, entering and promoting
 
-Twee soorten "content", met een verschillende levensloop:
+Two kinds of "content", with a different lifecycle:
 
-| | Wat | Waar het leeft | Hoe het reist |
+| | What | Where it lives | How it travels |
 |---|---|---|---|
-| **Structuur** | pagina's, velden (code) | in de repo | via **migraties** → bij elke deploy in álle omgevingen |
-| **Content** | tekst, afbeeldingen | in de database + Bucket per omgeving | via **promotie** (los van de deploy) |
+| **Structure** | pages, fields (code) | in the repo | via **migrations** → into *all* environments on every deploy |
+| **Content** | text, images | in the database + Bucket per environment | via **promotion** (separate from the deploy) |
 
-Kernregel: **structuur is code en gaat automatisch overal heen; content is data en
-verplaats je bewust.** Je synct content niet continu — dat zou overschrijven wat een
-editor in productie aanpast.
+Core rule: **structure is code and goes everywhere automatically; content is data and
+you move it deliberately.** You don't sync content continuously — that would overwrite what an
+editor changes in production.
 
-## Waar voer je content in?
+## Where do you enter content?
 
-- **Bouwfase:** in de **staging-admin** (`/admin` van je staging-deploy). Beelden landen
-  daar meteen in de Bucket — precies waar productie ze ook verwacht.
-- **Na livegang:** de klant beheert **productie** zelf via de admin. Geen promotie meer.
+- **Build phase:** in the **staging admin** (`/admin` of your staging deploy). Images land
+  in the Bucket right away — exactly where production expects them too.
+- **After go-live:** the client manages **production** themselves via the admin. No more promotion.
 
-> Lokaal voer je alleen wegwerp-testcontent in (je lokale database) — die promoveer je niet.
+> Locally you only enter throwaway test content (your local database) — you don't promote it.
 
-## Concept, publiceren en voorbeeld bekijken
+## Drafts, publishing and previews
 
-Elke global (content-pagina's en core-globals) werkt met concepten (`payload.config.ts`,
+Every global (content pages and core globals) works with drafts (`payload.config.ts`,
 `withDrafts`):
 
-- **Concept opslaan:** de admin slaat tijdens het typen automatisch op als concept
-  (autosave). De live site verandert pas bij **Publish changes**.
-- **Inplannen:** naast Publish → **Schedule publish** met datum en tijd. De jobs-runner
-  (`jobs.autoRun`, elke minuut) publiceert het concept dan; binnen ± een minuut live.
-- **Live preview:** knop **Live preview** in de pagina; de site naast het formulier, met
-  mobiel/tablet/desktop. Hij ververst bij elke autosave.
-- **Deelbare voorbeeldlink:** sidebar → **Maak voorbeeldlink**. Werkt zonder login, 7 dagen
-  geldig, altijd `noindex`. Toont de laatst opgeslagen versie, ook een concept. Wie de link
-  opent ziet in die browser alle concepten tot hij sluit of `/next/exit-preview` opent.
-- **Wie wat wanneer:** de sidebar toont *Laatst aangepast door*; elke versie bewaart dat.
+- **Saving a draft:** the admin automatically saves as a draft while you type
+  (autosave). The live site only changes on **Publish changes**.
+- **Scheduling:** next to Publish → **Schedule publish** with a date and time. The jobs runner
+  (`jobs.autoRun`, every minute) then publishes the draft; live within about a minute.
+- **Live preview:** the **Live preview** button on the page; the site next to the form, with
+  mobile/tablet/desktop. It refreshes on every autosave.
+- **Shareable preview link:** sidebar → **Maak voorbeeldlink**. Works without login, valid for 7 days,
+  always `noindex`. Shows the last saved version, including a draft. Whoever opens the link
+  sees all drafts in that browser until they close it or open `/next/exit-preview`.
+- **Who did what when:** the sidebar shows *Laatst aangepast door*; every version stores it.
 
-Welke URL bij een global hoort: `custom: { path: '/contact' }` op de global, anders `/`.
+Which URL belongs to a global: `custom: { path: '/contact' }` on the global, otherwise `/`.
 
-Hoe het werkt: de site leest altijd de gepubliceerde versie. `/next/preview` (getekende
-link of ingelogde admin) zet Next draft mode aan; dan leest `getContent()` de laatste
-versie, ook als die concept is. Code: `src/content/preview.ts` en `src/content/versions.ts`.
+How it works: the site always reads the published version. `/next/preview` (signed
+link or logged-in admin) turns on Next draft mode; `getContent()` then reads the latest
+version, even if it is a draft. Code: `src/content/preview.ts` and `src/content/versions.ts`.
 
-## Historie (versies)
+## History (versions)
 
-Elke content-pagina bewaart zijn laatste 50 versies (`payload.config.ts`), net als elke
-collection die via MCP open staat. Terugzetten: pagina openen in `/admin` → **Versions** →
+Every content page keeps its last 50 versions (`payload.config.ts`), just like every
+collection that is open via MCP. To restore: open the page in `/admin` → **Versions** →
 **Restore**.
 
-Elke pagina krijgt daarvoor een eigen `_<slug>_v`-tabel. Een nieuwe pagina vraagt dus,
-zoals altijd, om `npm run migrate:create`.
+Each page gets its own `_<slug>_v` table for this. So a new page needs,
+as always, `npm run migrate:create`.
 
-## Media: deel één Bucket tussen staging en productie
+## Media: share one Bucket between staging and production
 
-De simpelste opzet: geef staging **en** productie dezelfde `S3_*`-variabelen (dezelfde
-Bucket). Dan staan afbeeldingen al gedeeld en hoef je bij een content-promotie **geen
-bestanden te kopiëren** — alleen de database-rijen die ernaar verwijzen.
+The simplest setup: give staging **and** production the same `S3_*` variables (the same
+Bucket). Then images are already shared, and a content promotion needs **no
+file copying** — only the database rows that reference them.
 
-(Wil je ze tóch gescheiden houden, dan moet je bij een promotie de Bucket-inhoud apart
-kopiëren, bv. met `aws s3 sync` of `rclone`. Meestal onnodig voor een klantsite.)
+(If you do want to keep them separate, you have to copy the Bucket contents separately during a promotion,
+e.g. with `aws s3 sync` or `rclone`. Usually unnecessary for a client site.)
 
-## Content promoveren: staging → productie
+## Promoting content: staging → production
 
-Eenmalig bij livegang (of wanneer je een verse staging-versie naar prod wilt tillen):
+Once at go-live (or whenever you want to lift a fresh staging version to prod):
 
 ```bash
 npm run promote -- --from "<STAGING_DATABASE_PUBLIC_URL>" --to "<PROD_DATABASE_PUBLIC_URL>" --yes
 ```
 
-- Kopieert **alleen content**; de `users`/auth- en migratie-tabellen op prod blijven staan
-  (prod houdt z'n eigen admin + historie).
-- Ga je opnieuw promoveren terwijl prod al content heeft? Voeg **`--reset`** toe — dan wordt
-  de content op prod eerst geleegd en vervangen:
+- Copies **only content**; the `users`/auth and migration tables on prod are left alone
+  (prod keeps its own admin + history).
+- Promoting again while prod already has content? Add **`--reset`** — the
+  content on prod is then emptied first and replaced:
   ```bash
   npm run promote -- --from "$STAGING_URL" --to "$PROD_URL" --reset --yes
   ```
-- De public-URL's haal je uit Railway → Postgres → **Variables → `DATABASE_PUBLIC_URL`**
+- Get the public URLs from Railway → Postgres → **Variables → `DATABASE_PUBLIC_URL`**
   (per environment).
 
-> Het script gebruikt `pg_dump | psql` (type-correct). De `pg_dump`-versie moet bij de
-> server passen; het script zoekt de juiste of geeft een `brew install postgresql@<major>`-hint.
+> The script uses `pg_dump | psql` (type-correct). The `pg_dump` version must match the
+> server; the script looks for the right one or gives a `brew install postgresql@<major>` hint.
 
-## Een nieuwe pagina mét tekst snél online (ook voor AI-agents)
+## Getting a new page with text online fast (also for AI agents)
 
-Krijg je een ontwerp binnen mét de teksten erin? Dan is de valkuil: tekst die je in de
-**admin** typt staat in de database en gaat **niet** mee met `git push`. Zet de design-tekst
-daarom in **code** — dan reist 'ie mee en staat 'ie meteen na de deploy live. Twee manieren,
-gebruik ze samen (hybride):
+Received a design with the copy in it? Then the pitfall is: text you type in the
+**admin** lives in the database and does **not** travel with `git push`. So put the design copy
+in **code** — then it travels along and is live right after the deploy. Two ways,
+use them together (hybrid):
 
-- **Klant-bewerkbaar** → een veld met `defaultValue` = de tekst. Ships in code, rendert
-  meteen, blijft aanpasbaar in de admin. Voor `richText` de `rich()`-helper:
+- **Editable by the client** → a field with `defaultValue` = the copy. Ships in code, renders
+  right away, stays editable in the admin. For `richText`, the `rich()` helper:
   ```ts
   import { rich } from './rich'
-  { name: 'heroTitle', type: 'text', defaultValue: 'De kop uit het ontwerp' }
-  { name: 'intro', type: 'richText', defaultValue: rich('Alinea 1.', 'Alinea 2.') }
+  { name: 'heroTitle', type: 'text', defaultValue: 'The headline from the design' }
+  { name: 'intro', type: 'richText', defaultValue: rich('Paragraph 1.', 'Paragraph 2.') }
   ```
-- **Vaste opmaaktekst** → direct in de route (`page.tsx`) hardcoden.
-- **Afbeeldingen** → zet de design-bestanden in `public/images/`. Een bewerkbaar beeld
-  render je als `<Img field={c.heroImage} fallback="/images/hero.jpg" width={1200} height={800} />`
-  — het statische bestand shipt met de push en toont totdat iemand in de admin iets uploadt.
-  Puur vaste beelden: `<Img fallback="/images/x.jpg" … />` zonder `field`. (Geen `defaultValue`
-  op een `upload`-veld: dat verwijst naar een Bucket-bestand en reist niet mee met git.)
+- **Fixed layout copy** → hardcode it directly in the route (`page.tsx`).
+- **Images** → put the design files in `public/images/`. Render an editable image
+  as `<Img field={c.heroImage} fallback="/images/hero.jpg" width={1200} height={800} />`
+  — the static file ships with the push and shows until someone uploads something in the admin.
+  Purely fixed images: `<Img fallback="/images/x.jpg" … />` without `field`. (No `defaultValue`
+  on an `upload` field: that references a Bucket file and doesn't travel with git.)
 
-Zo hoeft er voor een nieuwe pagina **geen content-promotie**; alles gaat mee met de push.
-De promote-flow hierboven is puur voor content die editors ná livegang zelf in de admin
-invoeren. Volledig stappenrecept: **[CLAUDE.md](../CLAUDE.md)** ("Snel een pagina online").
+That way a new page needs **no content promotion**; everything goes along with the push.
+The promote flow above is purely for content that editors enter in the admin themselves after go-live.
+Full step-by-step recipe: **[CLAUDE.md](../CLAUDE.md)** ("Getting a page online fast").

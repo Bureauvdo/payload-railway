@@ -1,67 +1,67 @@
-# Lokaal ontwikkelen (nadat de template op Railway draait)
+# Developing locally (once the template runs on Railway)
 
-Deze gids gaat over de **dagelijkse ontwikkeling**: je hebt de template al op
-Railway staan (Postgres + app + Bucket) en wilt nu lokaal aan de site werken.
+This guide covers **day-to-day development**: you already have the template running on
+Railway (Postgres + app + Bucket) and now want to work on the site locally.
 
-> **Werk je nog in de template zelf?** Doe dat niet. Maak eerst per klant een
-> eigen kopie-repo — zie [NEW-SITE.md](NEW-SITE.md). Hieronder is "de repo" jouw
-> klant-repo, niet de template.
+> **Still working in the template itself?** Don't. First create your own
+> copy repo per client — see [NEW-SITE.md](NEW-SITE.md). Below, "the repo" is your
+> site repo, not the template.
 
-## Hoe het in elkaar zit
+## How it fits together
 
-| Wat | Waar |
+| What | Where |
 |-----|------|
-| **Code** (pagina's, layout, CSS, velddefinities) | in de repo → push → Railway deployt |
-| **Database** (tekst-content, relaties) | een **Postgres-service** op Railway |
-| **Media** (afbeeldingen) | de **Bucket** (S3) op Railway; lokaal → `./media` |
+| **Code** (pages, layout, CSS, field definitions) | in the repo → push → Railway deploys |
+| **Database** (text content, relations) | a **Postgres service** on Railway |
+| **Media** (images) | the **Bucket** (S3) on Railway; locally → `./media` |
 
-Lokaal draai je exact dezelfde code, alleen tegen een database + opslag naar
-keuze. Je hoeft Railway **niet** na te bootsen — je verbindt er gewoon mee (of
-gebruikt een lokale database).
+Locally you run exactly the same code, just against a database + storage of your
+choice. You do **not** need to replicate Railway — you simply connect to it (or
+use a local database).
 
 ---
 
-## 1. Repo lokaal opzetten (eenmalig)
+## 1. Set up the repo locally (once)
 
 ```bash
-git clone https://github.com/<org>/<jouw-repo>.git
-cd <jouw-repo>
+git clone https://github.com/<org>/<your-repo>.git
+cd <your-repo>
 npm install
-npm run setup      # maakt .env aan met een unieke PAYLOAD_SECRET
+npm run setup      # creates .env with a unique PAYLOAD_SECRET
 ```
 
-## 2. Zet een lokale database op
+## 2. Set up a local database
 
-Je vult `DATABASE_URI` in `.env` in — die wijst naar een **lokale** Postgres:
+You fill in `DATABASE_URI` in `.env` — it points to a **local** Postgres:
 
-Gebruik een **lokale Postgres**. Het schema wordt **niet** automatisch gepusht:
-je database komt op peil via migraties — dezelfde als op productie. Voer bij een
-lege database dus eerst `npm run migrate` uit (gebeurt ook automatisch bij boot).
+Use a **local Postgres**. The schema is **not** pushed automatically:
+your database is brought up to date through migrations — the same ones as in production. So with an
+empty database, run `npm run migrate` first (this also happens automatically on boot).
 
 ```bash
-# met Docker:
+# with Docker:
 docker run --name pg -e POSTGRES_PASSWORD=pw -p 5432:5432 -d postgres:16
 ```
 ```
 DATABASE_URI=postgresql://postgres:pw@localhost:5432/postgres
 ```
-(Of een via Homebrew geïnstalleerde Postgres:
-`DATABASE_URI=postgresql://<jouw-user>@localhost:5432/<db>`.)
+(Or a Postgres installed via Homebrew:
+`DATABASE_URI=postgresql://<your-user>@localhost:5432/<db>`.)
 
-> ℹ️ **Lokaal en productie werken nu identiek: schema-wijzigingen gaan altijd via
-> migraties** (`push: false` in `src/payload.config.ts`). Dat voorkomt de valkuil
-> waarbij dev de kolom zélf toevoegde (*push*), `migrate:create` daardoor een
-> **lege** migratie schreef, en productie de kolom nooit kreeg → 500's met
+> ℹ️ **Local and production now work identically: schema changes always go through
+> migrations** (`push: false` in `src/payload.config.ts`). This avoids the pitfall
+> where dev added the column itself (*push*), so `migrate:create` wrote an
+> **empty** migration, and production never got the column → 500s with
 > *`column … does not exist`*.
 >
-> Wil je met het team dezelfde content zien? Bekijk/bewerk die via de **gedeployde**
-> admin op Railway. Verbind je lokaal met een Railway-database, dan geldt: doe eerst
-> `npm run migrate`, en push nooit ongemigreerde schema-wijzigingen.
+> Want to see the same content as your team? View/edit it via the **deployed**
+> admin on Railway. If you connect locally to a Railway database: run
+> `npm run migrate` first, and never push unmigrated schema changes.
 
-**Media lokaal:** laat de `S3_*`-variabelen leeg → uploads gaan naar `./media`
-op schijf. Niks in te stellen.
+**Media locally:** leave the `S3_*` variables empty → uploads go to `./media`
+on disk. Nothing to configure.
 
-## 3. Starten
+## 3. Start
 
 ```bash
 npm run dev
@@ -70,95 +70,94 @@ npm run dev
 - Site: <http://localhost:3000>
 - Admin: <http://localhost:3000/admin>
 
-Eerste keer op je lege lokale database: draai `npm run migrate` (of start
-`npm run dev` — pending migraties draaien ook bij boot). De admin vraagt daarna om
-een eerste gebruiker (*Create first user*). Snel wat testcontent erin? `npm run seed`
-maakt een admin (uit `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env`) + home-content aan.
+First time on your empty local database: run `npm run migrate` (or start
+`npm run dev` — pending migrations also run on boot). The admin then asks you for
+a first user (*Create first user*). Want some quick test content? `npm run seed`
+creates an admin (from `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env`) + home content.
 
 ---
 
-## Het kernidee: alles gaat via migraties (lokaal én productie)
+## The core idea: everything goes through migrations (local and production)
 
-Er is geen *push* meer (`push: false` in `src/payload.config.ts`). Het schema
-verandert **alleen** via migratiebestanden in `src/migrations/`, overal hetzelfde:
+There is no more *push* (`push: false` in `src/payload.config.ts`). The schema
+changes **only** through migration files in `src/migrations/`, the same everywhere:
 
-- **Lokaal én productie** draaien pending migraties bij boot (`prodMigrations`),
-  en op productie draait de deploy sowieso `payload migrate`. Verander je een
-  veld, dan moet je zelf een migratie genereren (`npm run migrate:create`) en
-  toepassen (`npm run migrate`) — anders verandert je database niet.
-- **Waarom niet meer pushen?** Met push voegde dev de kolom zélf toe, waardoor
-  `migrate:create` tegen een al-bijgewerkte database vergeleek en een **lege**
-  migratie schreef. Productie kreeg de kolom dan nooit → 500's. Nu vergelijkt
-  `migrate:create` altijd tegen de laatst-gemigreerde stand → echte wijziging =
-  echte migratie.
+- **Local and production** run pending migrations on boot (`prodMigrations`),
+  and in production the deploy runs `payload migrate` anyway. If you change a
+  field, you have to generate a migration yourself (`npm run migrate:create`) and
+  apply it (`npm run migrate`) — otherwise your database doesn't change.
+- **Why no more pushing?** With push, dev added the column itself, so
+  `migrate:create` compared against an already-updated database and wrote an **empty**
+  migration. Production then never got the column → 500s. Now
+  `migrate:create` always compares against the last-migrated state → real change =
+  real migration.
 
-Kortom: **elke veld-wijziging = een migratie**, ook lokaal.
+In short: **every field change = a migration**, locally too.
 
-> **Trek je teamgenoten's werk binnen (`git pull`)?** Draai daarna `npm run migrate`
-> — nieuwe migraties worden niet meer stilzwijgend gepusht.
+> **Pulling in your teammates' work (`git pull`)?** Run `npm run migrate` afterwards
+> — new migrations are no longer pushed silently.
 
 ---
 
-## Een pagina of veld toevoegen
+## Adding a page or field
 
-Volledige uitleg: [content-fields.md](content-fields.md). Snelste weg:
-
-```bash
-npm run new:page        # wizard: velden + registratie + route
-```
-
-De vaste volgorde na elke veld-wijziging (ook via de wizard, en ook lokaal):
+Full explanation: [content-fields.md](content-fields.md). Fastest route:
 
 ```bash
-npm run generate:types            # types bijwerken (anders kloppen je velden niet)
-npm run migrate:create -- <naam>  # migratie genereren tegen je database
-npm run migrate                   # migratie toepassen op je lokale database
+npm run new:page        # wizard: fields + registration + route
 ```
 
-Daarna committen en pushen:
+The fixed order after every field change (also via the wizard, and also locally):
+
+```bash
+npm run generate:types            # update types (otherwise your fields won't match)
+npm run migrate:create -- <name>  # generate a migration against your database
+npm run migrate                   # apply the migration to your local database
+```
+
+Then commit and push:
 
 ```bash
 git add src/migrations && git commit -m "chore: migration" && git push
 ```
 
-> `migrate:create` heeft een Postgres-verbinding nodig (het vergelijkt tegen een
-> database). Je bestaande `DATABASE_URI` uit `.env` volstaat.
+> `migrate:create` needs a Postgres connection (it compares against a
+> database). Your existing `DATABASE_URI` from `.env` is enough.
 >
-> Krijg je een **lege** migratie terwijl je wél iets wijzigde? Dan is je database
-> al vooruit t.o.v. de laatste migratie (bv. ooit gepusht). Reset de lokale
-> database of gebruik een schone database, en genereer opnieuw.
+> Getting an **empty** migration even though you did change something? Then your database
+> is already ahead of the last migration (e.g. pushed at some point). Reset the local
+> database or use a clean database, and generate again.
 
-## Wat gaat waar heen?
+## What goes where?
 
-- **Code / opmaak / nieuwe velden** → committen en pushen → Railway deployt.
-- **Tekst en afbeeldingen** → invoeren in `/admin`. Lokaal landen die in je
-  lokale database (en `./media`); op de gedeployde site in de Railway-Postgres +
-  Bucket. Je hoeft daar niks voor te committen.
+- **Code / styling / new fields** → commit and push → Railway deploys.
+- **Text and images** → enter them in `/admin`. Locally they land in your
+  local database (and `./media`); on the deployed site in the Railway Postgres +
+  Bucket. You don't need to commit anything for that.
 
-## Naar productie
+## To production
 
 ```bash
 git push
 ```
 
-Staat auto-deploy aan, dan bouwt Railway vanzelf. Zo niet (zie de
-"GitHub Repo not found"-noot in [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md)), trigger
-'m dan via **Settings → Check for updates → Update** in het Railway-dashboard.
-Vergeet bij veld-wijzigingen de migratie niet (zie hierboven).
+If auto-deploy is on, Railway builds automatically. If not (see the
+"GitHub Repo not found" note in [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md)), trigger
+it via **Settings → Check for updates → Update** in the Railway dashboard.
+Don't forget the migration when changing fields (see above).
 
 ---
 
-## Veelvoorkomende problemen
+## Common problems
 
-- **`relation "…" does not exist`** of **`column "…" does not exist`** → er is een
-  migratie die je database mist. Genereer/pas toe: `npm run migrate:create -- <naam>`
-  + `npm run migrate` (lokaal), of commit + push + redeploy (productie).
-- **Nieuw veld verschijnt niet** → `npm run generate:types` vergeten, of de
-  content-groep niet geregistreerd in `src/content/globals.ts`.
-- **Kan niet met de database verbinden** → `DATABASE_URI` klopt niet. Gebruik de
-  **public** URL van Railway (niet de interne `…railway.internal`, die werkt
-  alleen op Railway zelf).
-- **Afbeeldingen komen niet door lokaal** → normaal: lokaal (zonder `S3_*`) gaan
-  ze naar `./media`. Beelden die op Railway in de Bucket staan zie je lokaal niet
-  tenzij je dezelfde `S3_*`-variabelen in `.env` zet.
-```
+- **`relation "…" does not exist`** or **`column "…" does not exist`** → there is a
+  migration your database is missing. Generate/apply it: `npm run migrate:create -- <name>`
+  + `npm run migrate` (locally), or commit + push + redeploy (production).
+- **New field doesn't show up** → forgot `npm run generate:types`, or the
+  content group isn't registered in `src/content/globals.ts`.
+- **Can't connect to the database** → `DATABASE_URI` is wrong. Use the
+  **public** URL from Railway (not the internal `…railway.internal` one, which only works
+  on Railway itself).
+- **Images don't show up locally** → normal: locally (without `S3_*`) they go
+  to `./media`. Images stored in the Bucket on Railway are not visible locally
+  unless you set the same `S3_*` variables in `.env`.
