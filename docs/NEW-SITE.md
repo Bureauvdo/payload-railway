@@ -1,19 +1,20 @@
-# Een nieuwe klantsite starten (zónder de template te wijzigen)
+# Een nieuwe site starten (zónder de template te wijzigen)
 
-**Lees dit eerst.** Deze repo is de **template** (blauwdruk) voor al je
-klantsites. Je ontwikkelt hier **nooit** rechtstreeks in. Per klant maak je één
-keer een **eigen kopie-repo** en daarin werk je.
+**Lees dit eerst.** Deze repo is de **template** (blauwdruk) voor je
+sites. Je ontwikkelt hier **nooit** rechtstreeks in. Per site maak je één
+keer een **eigen kopie-repo** en daarin werk je. In de voorbeelden hieronder is
+`<org>` je GitHub-account of -organisatie en `klant-x` de naam van de site.
 
 ## Het model
 
 | | |
 |---|---|
-| **Template-repo** (deze) | de blauwdruk. Nooit per klant aanpassen. → `Bureauvdo/payload-railway` |
-| **Klant-repo** | een kopie die je één keer maakt. **Hierin ontwikkel je.** → bv. `Bureauvdo/klant-x` |
-| **Railway-project** | deployt de **klant-repo** (niet de template) |
-| **fleet** | register van alle sites + template-updates in bulk → `Bureauvdo/fleet` |
+| **Template-repo** (deze) | de blauwdruk. Nooit per site aanpassen. → `Bureauvdo/payload-railway` |
+| **Site-repo** | een kopie die je één keer maakt. **Hierin ontwikkel je.** → bv. `<org>/klant-x` |
+| **Railway-project** | deployt de **site-repo** (niet de template) |
+| **fleet** (optioneel) | register van alle sites + template-updates in bulk; alleen als je veel sites beheert |
 
-Waarom? De template is de upstream voor ál je sites. Wijzig je 'm per klant, dan
+Waarom? De template is de upstream voor ál je sites. Wijzig je 'm per site, dan
 lopen bugfixes en updates door elkaar. Eén blauwdruk, veel losse kopieën.
 
 ---
@@ -26,7 +27,7 @@ Kies één:
   **Use this template → Create a new repository** → naam bv. `klant-x`.
 - **CLI:**
   ```bash
-  gh repo create Bureauvdo/klant-x --private --template Bureauvdo/payload-railway --clone
+  gh repo create <org>/klant-x --private --template Bureauvdo/payload-railway --clone
   ```
 
 Je hebt nu een zelfstandige repo met alle template-code. De template blijft
@@ -36,9 +37,10 @@ ongemoeid.
 
 Snelste route (behoudt de automatische koppeling van Postgres + Bucket + vars):
 
-1. **Deploy de template** één keer via de deploy-link (zie
-   [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md)). Railway zet Postgres + Bucket + app
-   neer, al gekoppeld.
+1. **Deploy de template** één keer via
+   [railway.com/deploy/payload](https://railway.com/deploy/payload) (of
+   `railway deploy --template payload` in een gelinkt project). Railway zet
+   Postgres + Bucket + app neer, al gekoppeld.
 2. Ga in het project naar de app-service → **Settings → Source**:
    - Klik **Eject** (bij *Upstream Repo*) → maakt de service los van de template;
      je krijgt geen "template update"-meldingen meer en de service is van jou.
@@ -65,7 +67,7 @@ Snelste route (behoudt de automatische koppeling van Postgres + Bucket + vars):
 ## Stap 3 — Ontwikkel lokaal in de klant-repo
 
 ```bash
-git clone https://github.com/Bureauvdo/klant-x.git
+git clone https://github.com/<org>/klant-x.git
 cd klant-x
 npm install
 npm run setup      # maakt .env + PAYLOAD_SECRET
@@ -78,16 +80,19 @@ npm run dev        # → localhost:3000, admin op /admin
 Volledige dagelijkse workflow (database kiezen, velden toevoegen, migraties,
 naar productie): **[DEVELOPING.md](DEVELOPING.md)**.
 
-## Stap 4 — Registreer de site in fleet
+## Stap 4 (optioneel) — Registreer de site in fleet
 
-[Bureauvdo/fleet](https://github.com/Bureauvdo/fleet) is het register van alle sites.
-Zonder dit blok krijgt de site geen template-updates (`fleet sync`) en staat hij
-niet in de wekelijkse status. Voeg aan `sites.json` toe:
+Alleen voor bureaus met veel sites uit deze template.
+[Bureauvdo/fleet](https://github.com/Bureauvdo/fleet) is ons register van alle sites:
+zonder dit blok krijgt een site geen template-updates (`fleet sync`) en staat hij
+niet in de wekelijkse status. Eén losse site? Sla deze stap over en haal
+template-fixes zelf binnen met `git cherry-pick` (zie [MAINTAINING.md](MAINTAINING.md)).
+Voeg aan `sites.json` toe:
 
 ```json
 {
   "name": "klant-x",
-  "repo": "Bureauvdo/klant-x",
+  "repo": "<org>/klant-x",
   "url": "https://<service>.up.railway.app",
   "railway": { "project": "<id>", "service": "<id>", "environment": "<id>" },
   "templateBase": "<sha>",
@@ -110,8 +115,15 @@ in de site-repo.
 
 ## Template-updates later doorvoeren
 
-Fix je iets in de **template** dat ook naar bestaande klantsites moet? Dat doet
+Fix je iets in de **template** dat ook naar bestaande sites moet? Met fleet doet
 `./fleet sync` in de fleet-repo: het cherry-pickt de nieuwe template-commits in
 elke geregistreerde site en opent per site een PR die de CI zelf merget bij groen.
-Nooit andersom (klantwerk hoort niet in de template). Zie
+Zonder fleet haal je ze zelf binnen in je site-repo:
+
+```bash
+git remote add template https://github.com/Bureauvdo/payload-railway.git   # eenmalig
+git fetch template && git cherry-pick <commit-sha>
+```
+
+Nooit andersom (sitewerk hoort niet in de template). Zie
 [MAINTAINING.md](MAINTAINING.md).
