@@ -1,85 +1,85 @@
-# Nieuwe pagina maken & koppelen aan Payload
+# Creating a new page & connecting it to Payload
 
-Deze gids beschrijft hoe je een pagina bouwt in Next.js en de teksten/afbeeldingen laat
-beheren in Payload — zonder dat je collega's code aanraken.
+This guide describes how to build a page in Next.js and let the text/images be managed in
+Payload — without your colleagues touching code.
 
-## Het idee in één zin
+## The idea in one sentence
 
-**Jij** bouwt de pagina (de route en de opmaak) in Next.js. **Payload** levert alleen de
-ingevulde waarden. `getContent('<naam>')` koppelt de twee.
+**You** build the page (the route and the layout) in Next.js. **Payload** only supplies the
+filled-in values. `getContent('<name>')` connects the two.
 
-De volgorde van velden in Payload bepaalt alleen het admin-formulier — op de site zet jij
-elk veld waar je wilt.
+The order of fields in Payload only determines the admin form — on the site you put each
+field wherever you want.
 
 ---
 
-## Snelste manier: de wizard
+## Fastest way: the wizard
 
 ```bash
 npm run new:page
 ```
 
-Loopt je stap voor stap door het maken van een pagina (slug, label, URL, en velden één
-voor één) en doet daarna **alle 4 de stappen hieronder automatisch**. Je hoeft alleen nog
-de content in te vullen op `/admin`.
+Walks you step by step through creating a page (slug, label, URL, and fields one by one)
+and then does **all 4 steps below automatically**. All that's left is filling in the
+content at `/admin`.
 
-Liever direct, zonder vragen:
+Prefer it direct, without questions:
 
 ```bash
 npm run new:page -- contact --route contact --label "Contact page"
 ```
 
-De rest van dit document legt uit wat de wizard onder water doet — handig als je iets wilt
-aanpassen of begrijpen.
+The rest of this document explains what the wizard does under the hood — useful if you
+want to change or understand something.
 
-## Hoe het in elkaar zit — de keten
+## How it fits together — the chain
 
-Elke bewerkbare pagina bestaat uit **twee bestanden** die via een register en de
-type-generator aan elkaar hangen:
+Every editable page consists of **two files** that are tied together by a registry and the
+type generator:
 
 ```
-1.  src/content/<naam>.ts          ← definieer de velden (een "content-groep")
+1.  src/content/<name>.ts          ← define the fields (a "content group")
         │
-        │  importeren + toevoegen aan de lijst
+        │  import + add to the list
         ▼
-2.  src/content/globals.ts         ← registreer de groep  ← ZONDER DIT BESTAAT HIJ NIET
+2.  src/content/globals.ts         ← register the group  ← WITHOUT THIS IT DOES NOT EXIST
         │
-        │  payload.config.ts leest contentGlobals automatisch in (niks aanpassen)
+        │  payload.config.ts reads contentGlobals automatically (nothing to change)
         ▼
-3.  npm run generate:types         ← maakt getContent('<naam>') getypt
+3.  npm run generate:types         ← makes getContent('<name>') typed
         │
         ▼
-4.  src/app/(frontend)/<pad>/page.tsx   ← jouw route: getContent('<naam>') → velden
+4.  src/app/(frontend)/<path>/page.tsx   ← your route: getContent('<name>') → fields
 ```
 
-> **Belangrijk:** stap 1 t/m 3 horen altijd bij elkaar. Sla je het registreren (stap 2)
-> of `generate:types` (stap 3) over, dan kent Payload de pagina niet en werkt niks. Dit is
-> de meestgemaakte fout — zie [Veelgemaakte fouten](#veelgemaakte-fouten).
+> **Important:** steps 1 to 3 always belong together. If you skip registering (step 2)
+> or `generate:types` (step 3), Payload doesn't know the page and nothing works. This is
+> the most common mistake — see [Common mistakes](#common-mistakes).
 
-**Twee namen die je uit elkaar moet houden:**
+**Two names you must keep apart:**
 
-- De **`slug`** in de content-groep (bv. `'news'`) → dit gebruik je in `getContent('news')`.
-- Het **routepad** (de mapnaam onder `(frontend)/`) → dit bepaalt de URL.
+- The **`slug`** in the content group (e.g. `'news'`) → this is what you use in `getContent('news')`.
+- The **route path** (the folder name under `(frontend)/`) → this determines the URL.
 
-Ze mogen verschillen: map `nieuws/` met `getContent('news')` geeft URL `/nieuws`.
+They may differ: folder `nieuws/` with `getContent('news')` gives URL `/nieuws`.
 
 ---
 
-## Checklist — altijd deze stappen
+## Checklist — always these steps
 
-- [ ] **1.** `src/content/<naam>.ts` aangemaakt met de velden.
-- [ ] **2.** Geïmporteerd + toegevoegd aan `contentGlobals` in `src/content/globals.ts`.
-- [ ] **3.** `npm run generate:types` gedraaid.
-- [ ] **4.** Route gemaakt: `src/app/(frontend)/<pad>/page.tsx` die `getContent('<naam>')` aanroept.
-- [ ] **5.** Migratie: `npm run migrate:create -- <naam>` + `npm run migrate` (schema gaat via migraties, niet via push).
+- [ ] **1.** Created `src/content/<name>.ts` with the fields.
+- [ ] **2.** Imported + added to `contentGlobals` in `src/content/globals.ts`.
+- [ ] **3.** Ran `npm run generate:types`.
+- [ ] **4.** Created the route: `src/app/(frontend)/<path>/page.tsx` that calls `getContent('<name>')`.
+- [ ] **5.** Migration: `npm run migrate:create -- <name>` + `npm run migrate` (the schema goes through migrations, not push).
 
 ---
 
-## Stap voor stap — voorbeeld: een contact-pagina
+## Step by step — example: a contact page
 
-### Stap 1 — Velden definiëren
+### Step 1 — Define the fields
 
-Maak `src/content/contact.ts`:
+Create `src/content/contact.ts`:
 
 ```ts
 import type { GlobalConfig } from 'payload'
@@ -87,8 +87,8 @@ import type { GlobalConfig } from 'payload'
 export const contact = {
   slug: 'contact',
   label: 'Contact page',
-  access: { read: () => true }, // publiek leesbaar op de site
-  admin: { group: 'Content' }, // zet 'm onder "Content" in de admin-sidebar
+  access: { read: () => true }, // publicly readable on the site
+  admin: { group: 'Content' }, // puts it under "Content" in the admin sidebar
   fields: [
     { name: 'title', type: 'text', required: true },
     { name: 'intro', type: 'richText' },
@@ -98,10 +98,10 @@ export const contact = {
 } satisfies GlobalConfig
 ```
 
-> Gebruik `satisfies GlobalConfig` (niet `: GlobalConfig`). Dan controleert TypeScript de
-> vorm én blijft de `slug` exact getypt, zodat `getContent('contact')` klopt.
+> Use `satisfies GlobalConfig` (not `: GlobalConfig`). TypeScript then checks the shape
+> and the `slug` keeps its exact type, so `getContent('contact')` is correct.
 
-### Stap 2 — Registreren
+### Step 2 — Register
 
 In `src/content/globals.ts`:
 
@@ -109,24 +109,24 @@ In `src/content/globals.ts`:
 import { home } from './home'
 import { about } from './about'
 import { news } from './news'
-import { contact } from './contact' // ← nieuw
+import { contact } from './contact' // ← new
 
-export const contentGlobals = [home, about, news, contact] // ← toevoegen
+export const contentGlobals = [home, about, news, contact] // ← add
 ```
 
-`payload.config.ts` hoef je niet aan te raken — die leest `contentGlobals` automatisch.
+You don't need to touch `payload.config.ts` — it reads `contentGlobals` automatically.
 
-### Stap 3 — Types genereren
+### Step 3 — Generate types
 
 ```bash
 npm run generate:types
 ```
 
-Nu is `getContent('contact')` getypt en geeft het `{ title, intro, email, phone }` terug.
+Now `getContent('contact')` is typed and returns `{ title, intro, email, phone }`.
 
-### Stap 4 — De route bouwen
+### Step 4 — Build the route
 
-Maak `src/app/(frontend)/contact/page.tsx`. Jij bepaalt de opmaak:
+Create `src/app/(frontend)/contact/page.tsx`. You decide the layout:
 
 ```tsx
 import { getContent, Rich } from '@/content'
@@ -144,40 +144,40 @@ export default async function ContactPage() {
 }
 ```
 
-### Stap 5 — Migratie genereren en toepassen
+### Step 5 — Generate and apply the migration
 
-Het schema wordt **niet** meer automatisch gepusht (`push: false`) — je legt de nieuwe
-tabel/kolommen vast in een migratie, lokaal én voor productie:
+The schema is **no longer** pushed automatically (`push: false`) — you record the new
+table/columns in a migration, locally and for production:
 
 ```bash
-npm run migrate:create -- add_contact   # migratie tegen je Postgres-schema
-npm run migrate                          # toepassen op je lokale database
+npm run migrate:create -- add_contact   # migration against your Postgres schema
+npm run migrate                          # apply to your local database
 ```
 
-Start daarna `npm run dev`, open **/admin → Content → Contact page**, vul in, en bezoek
-`/contact`. Commit `src/migrations/` mee zodat productie dezelfde tabel krijgt.
+Then start `npm run dev`, open **/admin → Content → Contact page**, fill it in, and visit
+`/contact`. Commit `src/migrations/` along with it so production gets the same table.
 
 ---
 
-## Veldtypes die je kunt aanbieden
+## Field types you can offer
 
-Elk veld is een object in de `fields`-array. Hieronder per type wat het is, wat je collega
-ziet, en een concreet voorbeeld om te kopiëren:
+Each field is an object in the `fields` array. Below, per type: what it is, what your
+colleague sees, and a concrete example to copy:
 
-| Type | Waarvoor / wat je collega ziet | Voorbeeld |
+| Type | Used for / what your colleague sees | Example |
 |------|--------------------------------|-----------|
-| `text` | korte tekst (kop, label) → invoerveld | `{ name: 'title', type: 'text', required: true }` |
-| `textarea` | langere platte tekst → tekstvak | `{ name: 'summary', type: 'textarea' }` |
-| `richText` | opgemaakte tekst (vet, links, lijsten) → editor | `{ name: 'body', type: 'richText' }` |
-| `number` | getallen → numeriek veld | `{ name: 'price', type: 'number' }` |
-| `checkbox` | aan/uit → vinkje | `{ name: 'featured', type: 'checkbox' }` |
-| `select` | keuze uit opties → dropdown | `{ name: 'status', type: 'select', options: ['concept', 'live'] }` |
-| `date` | datum → datumkiezer | `{ name: 'publishedDate', type: 'date' }` |
-| `upload` | afbeelding/bestand → upload + mediabibliotheek | `{ name: 'image', type: 'upload', relationTo: 'media' }` |
-| `array` | herhaalbare rijen (nieuws, team, FAQ) → "Add row"-lijst | `{ name: 'faq', type: 'array', fields: [ { name: 'question', type: 'text' }, { name: 'answer', type: 'richText' } ] }` |
-| `group` | velden bij elkaar → ingeklapte sectie | `{ name: 'seo', type: 'group', fields: [ { name: 'metaTitle', type: 'text' } ] }` |
+| `text` | short text (heading, label) → input field | `{ name: 'title', type: 'text', required: true }` |
+| `textarea` | longer plain text → text area | `{ name: 'summary', type: 'textarea' }` |
+| `richText` | formatted text (bold, links, lists) → editor | `{ name: 'body', type: 'richText' }` |
+| `number` | numbers → numeric field | `{ name: 'price', type: 'number' }` |
+| `checkbox` | on/off → checkbox | `{ name: 'featured', type: 'checkbox' }` |
+| `select` | choice from options → dropdown | `{ name: 'status', type: 'select', options: ['concept', 'live'] }` |
+| `date` | date → date picker | `{ name: 'publishedDate', type: 'date' }` |
+| `upload` | image/file → upload + media library | `{ name: 'image', type: 'upload', relationTo: 'media' }` |
+| `array` | repeatable rows (news, team, FAQ) → "Add row" list | `{ name: 'faq', type: 'array', fields: [ { name: 'question', type: 'text' }, { name: 'answer', type: 'richText' } ] }` |
+| `group` | fields together → collapsed section | `{ name: 'seo', type: 'group', fields: [ { name: 'metaTitle', type: 'text' } ] }` |
 
-Zo ziet een `fields`-array met een paar types er samen uit:
+This is what a `fields` array with a few types looks like together:
 
 ```ts
 fields: [
@@ -196,29 +196,29 @@ fields: [
 ]
 ```
 
-Alles wat Payload ondersteunt kan; dit zijn de meestgebruikte.
+Anything Payload supports works; these are the most used.
 
-## Velden uitlezen in je pagina
+## Reading fields in your page
 
-De helpers komen allemaal uit `@/content` ([`src/content/index.tsx`](../src/content/index.tsx)):
+The helpers all come from `@/content` ([`src/content/index.tsx`](../src/content/index.tsx)):
 
-| Veldtype | Zo lees je het uit |
+| Field type | How to read it |
 |----------|--------------------|
-| `text`, `textarea`, `number`, `select`, `checkbox`, `date` | `{c.veldnaam}` |
-| `richText` | `<Rich field={c.veldnaam} />` |
-| `upload` (afbeelding) | `<Img field={c.veldnaam} />` — accepteert `width`, `height`, `className`, `priority`, `alt` |
-| `array` (repeater) | `c.veldnaam?.map((rij) => ...)` — gebruik `key={rij.id}` |
-| `group` | `c.groepnaam.subveld` |
+| `text`, `textarea`, `number`, `select`, `checkbox`, `date` | `{c.fieldName}` |
+| `richText` | `<Rich field={c.fieldName} />` |
+| `upload` (image) | `<Img field={c.fieldName} />` — accepts `width`, `height`, `className`, `priority`, `alt` |
+| `array` (repeater) | `c.fieldName?.map((row) => ...)` — use `key={row.id}` |
+| `group` | `c.groupName.subfield` |
 
-`getContent()` haalt afbeeldingen automatisch volledig op (`depth: 2`), dus `<Img>` werkt
-direct zonder extra query.
+`getContent()` fetches images in full automatically (`depth: 2`), so `<Img>` works
+directly without an extra query.
 
 ---
 
-## Herhaalbare content (repeater)
+## Repeatable content (repeater)
 
-`array` geeft je collega's een lijst waar ze rijen aan toevoegen. Voorbeeld — een
-nieuwslijst (zie de echte [`news.ts`](../src/content/news.ts)):
+`array` gives your colleagues a list they add rows to. Example — a news list (see the
+real [`news.ts`](../src/content/news.ts)):
 
 ```ts
 {
@@ -248,37 +248,37 @@ nieuwslijst (zie de echte [`news.ts`](../src/content/news.ts)):
 ))}
 ```
 
-## Gedeelde content (menu, footer)
+## Shared content (menu, footer)
 
-Content die op elke pagina terugkomt zet je in één groep en lees je uit in je layout:
+Content that comes back on every page goes into one group, which you read in your layout:
 
-1. Maak `src/content/site.ts` met bv. `navItems` (array) en `footerText`.
-2. Registreer in `globals.ts`.
-3. In `src/app/(frontend)/layout.tsx`: `const site = await getContent('site')` en render
-   het menu/footer eromheen.
+1. Create `src/content/site.ts` with e.g. `navItems` (array) and `footerText`.
+2. Register it in `globals.ts`.
+3. In `src/app/(frontend)/layout.tsx`: `const site = await getContent('site')` and render
+   the menu/footer around the page.
 
 ---
 
-## Veelgemaakte fouten
+## Common mistakes
 
-| Symptoom | Oorzaak | Oplossing |
+| Symptom | Cause | Fix |
 |----------|---------|-----------|
-| Pagina niet in de admin; `getContent('x')` geeft een TS-fout of crasht | Groep **niet geregistreerd** in `globals.ts` (stap 2 vergeten) | Toevoegen aan `contentGlobals`, daarna `npm run generate:types` |
-| `getContent('x')` bestaat niet / velden niet getypt | `npm run generate:types` niet gedraaid na een wijziging | Draai `npm run generate:types` |
-| Er verschijnt een rare waarde zoals een datum-timestamp | Je rendert een systeemveld als `c.createdAt` i.p.v. je eigen veld | Gebruik je eigen veldnaam, bv. `{c.title}` |
-| Afbeelding blijft leeg | Veld nog niet ingevuld in `/admin`, of geen `relationTo: 'media'` | Vul in bij admin / controleer het veld |
-| `Cannot import ... server-only` of client-fout | `@/content` geïmporteerd in een client component | `@/content` alleen in server components (geen `'use client'`) |
-| Nieuw veld/pagina niet in de database (`column … does not exist`) | Migratie niet gegenereerd/toegepast (geen dev-push meer) | `npm run migrate:create -- <naam>` → `npm run migrate`. Zie [DEVELOPING.md](DEVELOPING.md) |
-| `migrate:create` vraagt een kolom/tabel te verwijderen (DATA LOSS-prompt) | Global **verwijderd of hernoemd** | Druk **N** tenzij je die data echt mag verliezen; controleer je velddefinitie. Zie [DEVELOPING.md](DEVELOPING.md) |
+| Page not in the admin; `getContent('x')` gives a TS error or crashes | Group **not registered** in `globals.ts` (forgot step 2) | Add it to `contentGlobals`, then `npm run generate:types` |
+| `getContent('x')` doesn't exist / fields not typed | `npm run generate:types` not run after a change | Run `npm run generate:types` |
+| A strange value shows up, such as a date timestamp | You're rendering a system field like `c.createdAt` instead of your own field | Use your own field name, e.g. `{c.title}` |
+| Image stays empty | Field not filled in yet in `/admin`, or no `relationTo: 'media'` | Fill it in in the admin / check the field |
+| `Cannot import ... server-only` or client error | `@/content` imported in a client component | Use `@/content` only in server components (no `'use client'`) |
+| New field/page not in the database (`column … does not exist`) | Migration not generated/applied (no more dev push) | `npm run migrate:create -- <name>` → `npm run migrate`. See [DEVELOPING.md](DEVELOPING.md) |
+| `migrate:create` asks to delete a column/table (DATA LOSS prompt) | Global **removed or renamed** | Press **N** unless you really may lose that data; check your field definition. See [DEVELOPING.md](DEVELOPING.md) |
 
 ---
 
-## Bestaande voorbeelden om van te kopiëren
+## Existing examples to copy from
 
-| Bestand | Laat zien |
+| File | Shows |
 |---------|-----------|
-| [`src/content/home.ts`](../src/content/home.ts) | de simpelste vorm (losse tekst + afbeelding) |
-| [`src/content/about.ts`](../src/content/about.ts) | een `array`-repeater (team) |
-| [`src/content/news.ts`](../src/content/news.ts) | een lijst met kop, datum en afbeelding per rij |
+| [`src/content/home.ts`](../src/content/home.ts) | the simplest form (plain text + image) |
+| [`src/content/about.ts`](../src/content/about.ts) | an `array` repeater (team) |
+| [`src/content/news.ts`](../src/content/news.ts) | a list with heading, date and image per row |
 
-En de bijbehorende routes onder [`src/app/(frontend)/`](../src/app/(frontend)/).
+And the matching routes under [`src/app/(frontend)/`](../src/app/(frontend)/).

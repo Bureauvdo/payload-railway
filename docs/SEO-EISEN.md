@@ -1,206 +1,206 @@
-<!-- seo-eisen v1 — beheerd door de skill nieuw-payload-project (scripts/seo_rules.mjs). Pas de eisen aan in de skill en draai het script opnieuw, niet hier met de hand. -->
-# SEO- en online-marketingeisen
+<!-- seo-eisen v1 — managed by the skill nieuw-payload-project (scripts/seo_rules.mjs). Change the requirements in the skill and rerun the script, not by hand here. -->
+# SEO and online-marketing requirements
 
-Wat de online marketeers zelf moeten kunnen, en wat de site vanzelf goed moet doen. Bron:
-*Lijst vereisten website voor online marketing* (SEO-specialist). Waar een SEO-vuistregel
-geldt, staat die erbij. De regels die bij elke bouwklus gelden staan kort in `CLAUDE.md`
-(sectie *SEO & online marketing*); dit document is de volledige lijst.
+What the online marketers must be able to do themselves, and what the site must get right on its own. Source:
+*List of website requirements for online marketing* (SEO specialist). Where an SEO rule of thumb
+applies, it is listed. The rules that apply to every build job are summarised in `CLAUDE.md`
+(section *SEO & online marketing*); this document is the full list.
 
-Controleren hoe een site ervoor staat: `node <skill>/scripts/seo_audit.mjs --dir .` (skill
-`nieuw-payload-project`). Die toetst wat automatisch te toetsen is en noemt de rest.
+Check where a site stands: `node <skill>/scripts/seo_audit.mjs --dir .` (skill
+`nieuw-payload-project`). It tests what can be tested automatically and lists the rest.
 
-## Soorten
+## Categories
 
-| Soort | Betekenis | Wie / waar |
+| Category | Meaning | Who / where |
 |---|---|---|
-| **Core** | Generieke voorziening die elke site nodig heeft | Hoort in de template `Bureauvdo/payload-railway`; sites krijgen het via cherry-pick (`docs/MAINTAINING.md`) |
-| **Bouw** | Regel die geldt voor elke pagina of feature die je bouwt | Developer / agent, bij elke klus |
-| **Site** | Alleen als het bij deze klant speelt (blog, vacatures, talen, vestigingen…) of bij livegang | Per site |
-| **Keuze** | Botst met het field-level model van de template (devs bouwen pagina's, geen blokkenbouwer — golden rule 5) | Eerst een architectuurbeslissing; niet op eigen houtje bouwen |
-| **Later** | Staat in de lijst als "voor later" | Niet nu bouwen, wel rekening mee houden |
+| **Core** | Generic feature every site needs | Belongs in the template `Bureauvdo/payload-railway`; sites get it via cherry-pick (`docs/MAINTAINING.md`) |
+| **Build** | Rule that applies to every page or feature you build | Developer / agent, on every job |
+| **Site** | Only if it applies to this client (blog, vacancies, languages, locations…) or at go-live | Per site |
+| **Choice** | Clashes with the template's field-level model (devs build pages, no block builder — golden rule 5) | Needs an architecture decision first; do not build it on your own initiative |
+| **Later** | Listed as "for later" | Do not build now, but keep it in mind |
 
 ---
 
-## 1. Pagina's maken en beheren
+## 1. Creating and managing pages
 
-- **1.1 [Keuze]** Nieuwe pagina aanmaken en het type kiezen (dienst, landingspagina, blog, case, vacature, vestiging, contact), elk met een passende standaardopbouw, of laten genereren. *Hoe:* vraagt een `pages`-collectie met paginatypes; in de template maakt een developer pagina's (`npm run new:page`).
-- **1.2 [Keuze]** Bestaande pagina dupliceren als basis voor een nieuwe. *Hoe:* collecties kunnen dit standaard in Payload; globals niet.
-- **1.3 [Keuze]** Bepalen onder welke pagina een pagina valt, zodat de URL de structuur volgt (`/diensten/seo/`). *Hoe:* `@payloadcms/plugin-nested-docs` op een pages-collectie. In de template: de mapstructuur onder `(frontend)/` bepaalt de URL (zie 6 en Bouw-regels).
-- **1.4 [Core]** Pagina als concept opslaan, laten nakijken en daarna publiceren. *Hoe:* `versions: { drafts: true }` op de content-globals/collecties; de frontend leest de gepubliceerde versie.
-- **1.5 [Core]** Publicatie inplannen op datum en tijd. *Hoe:* `versions: { drafts: { schedulePublish: true } }` + de Payload jobs-runner (`jobs.autoRun`).
-- **1.6 [Core]** Pagina offline halen of archiveren zonder verwijderen. *Hoe:* status-veld of unpublish; offline = 404/410 en weg uit de sitemap.
-- **1.7 [Core]** Voorbeeld bekijken op mobiel en desktop vóór publicatie. *Hoe:* `admin.livePreview` met breakpoints + Next draft mode.
-- **1.8 [Core]** Voorbeeldlink delen met de klant; die link verschijnt niet in Google. *Hoe:* preview-route met token, altijd `noindex`.
-- **1.9 [Core]** Eerdere versie van een pagina terugzetten. *Hoe:* versions (restore zit in de admin).
-- **1.10 [Core]** Zien wie wat wanneer heeft aangepast. *Hoe:* versions + een `updatedBy`-veld via een `beforeChange`-hook.
-- **1.11 [Core]** Hoofdmenu en footermenu zelf aanpassen. *Hoe:* een `navigatie`-global (array met link naar pagina/URL); header en footer lezen die.
-- **1.12 [Bouw]** Wijzigingen staan na publiceren binnen een minuut live. *Hoe:* de `(frontend)`-layout rendert `force-dynamic`; voeg geen lange cache/ISR toe zonder revalidate-hook bij publiceren.
-- **1.13 [Core]** Pagina automatisch offline laten gaan op een datum (actiepagina). *Hoe:* veld `offlineOp` (datum) → daarna 404/410 en uit de sitemap.
-- **1.14 [Keuze]** Pagina's kopiëren naar een andere taal of klant-site.
-- **1.15 [Keuze]** Klanten een eigen login die alleen hun eigen content mag aanpassen. *Hoe:* Payload access control per rol/veld.
+- **1.1 [Choice]** Create a new page and choose its type (service, landing page, blog, case, vacancy, location, contact), each with a suitable default structure, or have it generated. *How:* needs a `pages` collection with page types; in the template a developer creates pages (`npm run new:page`).
+- **1.2 [Choice]** Duplicate an existing page as the basis for a new one. *How:* collections support this out of the box in Payload; globals do not.
+- **1.3 [Choice]** Decide which page a page sits under, so the URL follows the structure (`/diensten/seo/`). *How:* `@payloadcms/plugin-nested-docs` on a pages collection. In the template: the folder structure under `(frontend)/` determines the URL (see 6 and the Build rules).
+- **1.4 [Core]** Save a page as a draft, have it reviewed, then publish it. *How:* `versions: { drafts: true }` on the content globals/collections; the frontend reads the published version.
+- **1.5 [Core]** Schedule publication for a date and time. *How:* `versions: { drafts: { schedulePublish: true } }` + the Payload jobs runner (`jobs.autoRun`).
+- **1.6 [Core]** Take a page offline or archive it without deleting it. *How:* status field or unpublish; offline = 404/410 and removed from the sitemap.
+- **1.7 [Core]** Preview on mobile and desktop before publishing. *How:* `admin.livePreview` with breakpoints + Next draft mode.
+- **1.8 [Core]** Share a preview link with the client; that link does not appear in Google. *How:* preview route with a token, always `noindex`.
+- **1.9 [Core]** Restore an earlier version of a page. *How:* versions (restore is built into the admin).
+- **1.10 [Core]** See who changed what and when. *How:* versions + an `updatedBy` field via a `beforeChange` hook.
+- **1.11 [Core]** Edit the main menu and footer menu yourself. *How:* a `navigatie` global (array with a link to a page/URL); header and footer read it.
+- **1.12 [Build]** Changes are live within a minute of publishing. *How:* the `(frontend)` layout renders `force-dynamic`; do not add long caching/ISR without a revalidate hook on publish.
+- **1.13 [Core]** Take a page offline automatically on a date (promotion page). *How:* field `offlineOp` (date) → after that 404/410 and removed from the sitemap.
+- **1.14 [Choice]** Copy pages to another language or client site.
+- **1.15 [Choice]** Give clients their own login that can only edit their own content. *How:* Payload access control per role/field.
 
-## 2. Teksten en blokken
+## 2. Text and blocks
 
-- **2.1 [Keuze]** Pagina opbouwen uit blokken die je kunt verslepen, verbergen, dupliceren en verwijderen. *Let op:* de template heeft bewust géén blokkenbouwer (golden rule 5). Alleen na een expliciete beslissing.
-- **2.2 [Keuze]** Minimaal deze blokken: hero, tekst, tekst met afbeelding, USP's, CTA, FAQ, reviews, logo's, team, prijstabel, vergelijkingstabel, video, formulier, contact, tijdlijn, gerelateerde pagina's. *In de template:* dezelfde onderdelen als vaste secties met bewerkbare velden in de pagina-route.
-- **2.3 [Bouw]** Precies één H1 per pagina, met een melding als die ontbreekt of als er twee zijn. *Hoe:* de H1 staat in de route-JSX (één keer); richText-velden mogen geen H1 bevatten.
-- **2.4 [Core]** Tussenkoppen H2, H3, H4 in teksten, met een melding als een niveau wordt overgeslagen (H2 → H4). *Hoe:* `HeadingFeature({ enabledHeadingSizes: ['h2', 'h3', 'h4'] })` in de Lexical-editor + een `validate` die sprongen meldt.
-- **2.5 [Core]** Opsommingen, genummerde lijsten, tabellen en citaten. Tabellen zijn echte tabellen, geen afbeelding. *Hoe:* standaard Lexical-features + `EXPERIMENTAL_TableFeature()`; `<Rich>` rendert `<table>`.
-- **2.6 [Core]** Interne link maken door een bestaande pagina te zoeken en te kiezen, zodat de link blijft werken als de URL verandert. *Hoe:* `LinkFeature({ enabledCollections: [...] })`; vraagt pagina's als documenten (zie 1.1).
-- **2.7 [Core]** Bij een externe link kiezen voor nofollow, sponsored en openen in nieuw tabblad. *Hoe:* `LinkFeature({ fields })` met een `rel`-veld (hasMany: nofollow, sponsored) + `newTab`.
-- **2.8 [Bouw]** Knoppen met eigen tekst en link. *Hoe:* een `knop`-group (tekst + link) in de content-groep.
-- **2.9 [Bouw]** Een blok op meerdere pagina's hergebruiken en op één plek aanpassen (vaste CTA). *Hoe:* een eigen global (bv. `cta`) die meerdere routes lezen.
-- **2.10 [Bouw]** Vragen en antwoorden in een FAQ-blok. *Hoe:* array `faq` (vraag, antwoord) + automatisch FAQPage-JSON-LD (7.4).
-- **2.11 [Bouw]** Blok "gerelateerde pagina's" zelf vullen of automatisch op categorie.
-- **2.12 [Bouw]** Blok "kort antwoord"/samenvatting bovenaan een pagina. Vuistregel: **40–60 woorden** (goed voor AI-antwoorden en featured snippets). *Hoe:* textarea `kortAntwoord` met woordenteller/validatie.
-- **2.13 [Core]** Automatische inhoudsopgave bij lange pagina's, gemaakt uit de H2's. *Hoe:* helper die de H2's uit richText haalt + ankers.
-- **2.14 [Bouw]** Per pagina een vaste knoppenbalk onderaan op mobiel aan/uit (bellen, WhatsApp, offerte). *Hoe:* checkbox in de content-groep; nummers uit de bedrijfsgegevens (7.1).
+- **2.1 [Choice]** Build a page from blocks you can drag, hide, duplicate and delete. *Note:* the template deliberately has no block builder (golden rule 5). Only after an explicit decision.
+- **2.2 [Choice]** At least these blocks: hero, text, text with image, USPs, CTA, FAQ, reviews, logos, team, pricing table, comparison table, video, form, contact, timeline, related pages. *In the template:* the same parts as fixed sections with editable fields in the page route.
+- **2.3 [Build]** Exactly one H1 per page, with a warning if it is missing or there are two. *How:* the H1 is in the route JSX (once); richText fields must not contain an H1.
+- **2.4 [Core]** Subheadings H2, H3, H4 in text, with a warning if a level is skipped (H2 → H4). *How:* `HeadingFeature({ enabledHeadingSizes: ['h2', 'h3', 'h4'] })` in the Lexical editor + a `validate` that reports skips.
+- **2.5 [Core]** Bulleted lists, numbered lists, tables and quotes. Tables are real tables, not an image. *How:* standard Lexical features + `EXPERIMENTAL_TableFeature()`; `<Rich>` renders `<table>`.
+- **2.6 [Core]** Create an internal link by searching for and picking an existing page, so the link keeps working when the URL changes. *How:* `LinkFeature({ enabledCollections: [...] })`; requires pages as documents (see 1.1).
+- **2.7 [Core]** For an external link, choose nofollow, sponsored and open in a new tab. *How:* `LinkFeature({ fields })` with a `rel` field (hasMany: nofollow, sponsored) + `newTab`.
+- **2.8 [Build]** Buttons with their own text and link. *How:* a `knop` group (text + link) in the content group.
+- **2.9 [Build]** Reuse a block on several pages and edit it in one place (fixed CTA). *How:* a dedicated global (e.g. `cta`) that several routes read.
+- **2.10 [Build]** Questions and answers in an FAQ block. *How:* array `faq` (question, answer) + automatic FAQPage JSON-LD (7.4).
+- **2.11 [Build]** A "related pages" block, filled by hand or automatically by category.
+- **2.12 [Build]** A "short answer"/summary block at the top of a page. Rule of thumb: **40–60 words** (good for AI answers and featured snippets). *How:* textarea `kortAntwoord` with a word counter/validation.
+- **2.13 [Core]** Automatic table of contents on long pages, built from the H2s. *How:* helper that extracts the H2s from richText + anchors.
+- **2.14 [Build]** Per page, a sticky button bar at the bottom on mobile that can be switched on/off (call, WhatsApp, quote). *How:* checkbox in the content group; numbers from the company details (7.1).
 
-## 3. Afbeeldingen en video
+## 3. Images and video
 
-- **3.1 [Core]** Mediabibliotheek met mappen en zoekfunctie. *Hoe:* `folders: true` op de media-collectie.
-- **3.2 [Core]** Alt-tekst bij elke afbeelding, verplicht bij uploaden. Vuistregel: beschrijf wat er te zien is, **max. ± 125 tekens**; teller met melding als het langer is. *Hoe:* `alt` is al `required`; voeg `maxLength`/teller toe.
-- **3.3 [Core]** Afbeelding als "decoratief" markeren (lege alt) voor puur sfeerbeeld. *Hoe:* checkbox `decoratief`; alt alleen verplicht als die uit staat; `<Img>` rendert dan `alt=""`.
-- **3.4 [Bouw]** Alt-tekst per pagina kunnen overschrijven als dezelfde afbeelding ergens anders iets anders betekent. *Hoe:* optioneel alt-veld naast het upload-veld, doorgeven aan `<Img alt>`.
-- **3.5 [Core]** Bestandsnaam aanpassen. Vuistregel: **kleine letters, koppeltekens, beschrijvend** (`led-verlichting-winkel-hedel.jpg`). *Hoe:* `beforeOperation`-hook die de filename normaliseert.
-- **3.6 [Core]** Bijschrift toevoegen. *Hoe:* veld `bijschrift` → `<figcaption>`.
-- **3.7 [Core]** Focuspunt kiezen, zodat de uitsnede op mobiel goed blijft. *Hoe:* `focalPoint` (standaard aan) + `imageSizes`.
-- **3.8 [Core]** Afbeeldingen worden automatisch verkleind en gecomprimeerd. *Hoe:* `imageSizes` + `formatOptions` (webp/avif) en `next/image`.
-- **3.9 [Bouw]** YouTube/Vimeo met titel en omschrijving; de video laadt pas na een klik. *Hoe:* facade-component (thumbnail + knop) + VideoObject-JSON-LD.
-- **3.10 [Core]** Melding bij uploaden als een bestand **> ± 500 kB** of **breder dan 2500 px** is.
-- **3.11 [Core]** Overzicht van alle afbeeldingen zonder alt-tekst. *Hoe:* filter/kolom in de media-lijst.
-- **3.12 [Later]** AI-voorstel voor de alt-tekst dat de marketeer kan aanpassen.
+- **3.1 [Core]** Media library with folders and search. *How:* `folders: true` on the media collection.
+- **3.2 [Core]** Alt text on every image, required on upload. Rule of thumb: describe what is shown, **max. ± 125 characters**; counter with a warning when it is longer. *How:* `alt` is already `required`; add `maxLength`/a counter.
+- **3.3 [Core]** Mark an image as "decorative" (empty alt) for pure mood images. *How:* checkbox `decoratief`; alt only required when it is off; `<Img>` then renders `alt=""`.
+- **3.4 [Build]** Be able to override the alt text per page when the same image means something different elsewhere. *How:* optional alt field next to the upload field, passed to `<Img alt>`.
+- **3.5 [Core]** Edit the file name. Rule of thumb: **lowercase, hyphens, descriptive** (`led-verlichting-winkel-hedel.jpg`). *How:* `beforeOperation` hook that normalises the filename.
+- **3.6 [Core]** Add a caption. *How:* field `bijschrift` → `<figcaption>`.
+- **3.7 [Core]** Choose a focal point, so the crop stays right on mobile. *How:* `focalPoint` (on by default) + `imageSizes`.
+- **3.8 [Core]** Images are resized and compressed automatically. *How:* `imageSizes` + `formatOptions` (webp/avif) and `next/image`.
+- **3.9 [Build]** YouTube/Vimeo with title and description; the video only loads after a click. *How:* facade component (thumbnail + button) + VideoObject JSON-LD.
+- **3.10 [Core]** Warning on upload when a file is **> ± 500 kB** or **wider than 2500 px**.
+- **3.11 [Core]** Overview of all images without alt text. *How:* filter/column in the media list.
+- **3.12 [Later]** AI suggestion for the alt text that the marketer can edit.
 
-## 4. SEO-instellingen per pagina
+## 4. SEO settings per page
 
-Elke pagina, elk blogartikel en elk ander item heeft een eigen tabblad **SEO**. In de template:
-`seoFields` + `seoMetadata()` uit `src/content/seo.ts`.
+Every page, every blog article and every other item has its own **SEO** tab. In the template:
+`seoFields` + `seoMetadata()` from `src/content/seo.ts`.
 
-- **4.1 [Core]** Meta title met tekenteller en melding als hij te lang is. Vuistregel: **50–60 tekens, belangrijkste zoekwoord vooraan, merknaam achteraan.** *Hoe:* `MetaTitleField` uit `@payloadcms/plugin-seo/fields` of een eigen teller-component.
-- **4.2 [Core]** Meta description met tekenteller en melding als hij te lang of te kort is. Vuistregel: **120–155 tekens, met een duidelijke aanleiding om te klikken.** *Hoe:* `MetaDescriptionField`.
-- **4.3 [Core]** Lege title/description → de site maakt zelf een nette versie (title = paginatitel + merknaam, description = begin van de eerste alinea). **Nooit een lege of dubbele.** *Hoe:* `seoMetadata()` valt terug op de code-defaults; elke route geeft unieke defaults mee.
-- **4.4 [Keuze]** URL (slug) aanpassen in de admin, met automatische 301 van oud naar nieuw. Vuistregel: **kort, kleine letters, koppeltekens, zonder stopwoorden.** *In de template* is de URL de mapnaam; een developer die hem wijzigt zet de 301 in `redirects.json` (Bouw-regel).
-- **4.5 [Core]** Canonical URL instellen; standaard verwijst een pagina naar zichzelf. *Hoe:* `seoMetadata()` zet `alternates.canonical = path`; voeg een override-veld toe.
-- **4.6 [Core]** Pagina op **noindex**; de pagina verdwijnt dan ook uit de sitemap. *Hoe:* checkbox in `seoFields` → `robots: { index: false }` + filter in `sitemap.ts`.
-- **4.7 [Core]** Pagina op **nofollow**.
-- **4.8 [Core]** Pagina uitsluiten van de sitemap.
-- **4.9 [Core]** Per pagina instellen hoe hij eruitziet bij delen (LinkedIn, Facebook, WhatsApp): eigen titel, omschrijving en afbeelding (**1200 × 630**). Leeg = meta title, description en uitgelichte afbeelding.
-- **4.10 [Core]** Voorbeeld van hoe de pagina in Google verschijnt (title, URL, description). *Hoe:* `PreviewField` uit `@payloadcms/plugin-seo/fields`.
-- **4.11 [Core]** Veld voor het focus-zoekwoord, met een melding als het niet in title, H1 of URL staat.
-- **4.12 [Core]** Overzicht van alle pagina's met title, description en noindex-status, met export naar Excel.
-- **4.13 [Core]** Veld om zelf extra structured data (JSON-LD) toe te voegen.
+- **4.1 [Core]** Meta title with a character counter and a warning when it is too long. Rule of thumb: **50–60 characters, main keyword first, brand name last.** *How:* `MetaTitleField` from `@payloadcms/plugin-seo/fields` or a custom counter component.
+- **4.2 [Core]** Meta description with a character counter and a warning when it is too long or too short. Rule of thumb: **120–155 characters, with a clear reason to click.** *How:* `MetaDescriptionField`.
+- **4.3 [Core]** Empty title/description → the site generates a tidy version itself (title = page title + brand name, description = start of the first paragraph). **Never an empty or duplicate one.** *How:* `seoMetadata()` falls back to the code defaults; every route passes unique defaults.
+- **4.4 [Choice]** Edit the URL (slug) in the admin, with an automatic 301 from old to new. Rule of thumb: **short, lowercase, hyphens, no stop words.** *In the template* the URL is the folder name; a developer who changes it adds the 301 to `redirects.json` (Build rule).
+- **4.5 [Core]** Set the canonical URL; by default a page points to itself. *How:* `seoMetadata()` sets `alternates.canonical = path`; add an override field.
+- **4.6 [Core]** Set a page to **noindex**; the page then also disappears from the sitemap. *How:* checkbox in `seoFields` → `robots: { index: false }` + filter in `sitemap.ts`.
+- **4.7 [Core]** Set a page to **nofollow**.
+- **4.8 [Core]** Exclude a page from the sitemap.
+- **4.9 [Core]** Set per page how it looks when shared (LinkedIn, Facebook, WhatsApp): its own title, description and image (**1200 × 630**). Empty = meta title, description and featured image.
+- **4.10 [Core]** Preview of how the page appears in Google (title, URL, description). *How:* `PreviewField` from `@payloadcms/plugin-seo/fields`.
+- **4.11 [Core]** Field for the focus keyword, with a warning when it is not in the title, H1 or URL.
+- **4.12 [Core]** Overview of all pages with title, description and noindex status, with export to Excel.
+- **4.13 [Core]** Field to add extra structured data (JSON-LD) yourself.
 
-## 5. Blog, kennisbank en auteurs
+## 5. Blog, knowledge base and authors
 
-Alleen bouwen als de klant het nodig heeft; dan wél volgens deze eisen.
+Only build this if the client needs it; and then according to these requirements.
 
-- **5.1 [Site]** Blogartikelen met categorieën en tags.
-- **5.2 [Site]** Auteurs met naam, functie, foto, korte bio, expertise en LinkedIn-link; elke auteur een eigen pagina (belangrijk voor **E-E-A-T**).
-- **5.3 [Site]** Per artikel een auteur kiezen; naam + link naar de auteurspagina staan bij het artikel.
-- **5.4 [Site]** Publicatiedatum en "laatst bijgewerkt"-datum zien en aanpassen; **beide zichtbaar op de pagina.**
-- **5.5 [Site]** Overzichtspagina per categorie met eigen intro, meta title en description.
-- **5.6 [Site]** Automatisch gerelateerde artikelen onder een artikel.
-- **5.7 [Site]** Cases met klant, sector en resultaten, gekoppeld aan diensten.
-- **5.8 [Site]** Whitepaper/e-book aanbieden na het invullen van een formulier.
-- **5.9 [Site]** Evenementen- en webinarpagina's met datum en aanmelding (Event-markup).
-- **5.10 [Site]** Vacatures die in **Google for Jobs** verschijnen (JobPosting-markup).
+- **5.1 [Site]** Blog articles with categories and tags.
+- **5.2 [Site]** Authors with name, job title, photo, short bio, expertise and LinkedIn link; each author has their own page (important for **E-E-A-T**).
+- **5.3 [Site]** Choose an author per article; name + link to the author page appear with the article.
+- **5.4 [Site]** View and edit the publication date and "last updated" date; **both visible on the page.**
+- **5.5 [Site]** Overview page per category with its own intro, meta title and description.
+- **5.6 [Site]** Automatic related articles below an article.
+- **5.7 [Site]** Cases with client, sector and results, linked to services.
+- **5.8 [Site]** Offer a whitepaper/e-book after a form is filled in.
+- **5.9 [Site]** Event and webinar pages with date and registration (Event markup).
+- **5.10 [Site]** Vacancies that appear in **Google for Jobs** (JobPosting markup).
 
-## 6. Redirects, 404's en indexering
+## 6. Redirects, 404s and indexing
 
-- **6.1 [Core]** Zelf een 301-redirect toevoegen van oude naar nieuwe URL, zonder developer. *Nu:* `redirects.json` (developer). *Hoe:* `@payloadcms/plugin-redirects` + opzoeken bij een 404.
-- **6.2 [Core]** Lijst redirects in één keer importeren via Excel/CSV (nodig bij de overstap vanuit Mach3).
-- **6.3 [Core]** Pagina op **410 – bewust verwijderd** zetten.
-- **6.4 [Core]** 404-pagina zelf vullen (tekst, zoekveld, populaire links). *Hoe:* `not-found.tsx` die een global leest.
-- **6.5 [Core]** `robots.txt` aanpassen. *Hoe:* `src/app/robots.ts` + extra regels uit een global.
-- **6.6 [Core]** De sitemap werkt zichzelf bij bij publiceren, aanpassen of verwijderen. *Nu:* `src/app/sitemap.ts` (vaste routes automatisch; dynamische routes via `extra` of de database — Bouw-regel).
-- **6.7 [Core]** Lijst van URL's die een 404 geven, met één klik een redirect aanmaken.
-- **6.8 [Core]** Hele map tegelijk doorsturen (alles onder `/oud/` naar `/nieuw/`). *Nu:* `redirects.json` met `"/oud/:path*"`.
-- **6.9 [Keuze]** Melding bij het verwijderen van een pagina waar nog andere pagina's naar linken.
+- **6.1 [Core]** Add a 301 redirect from an old to a new URL yourself, without a developer. *Now:* `redirects.json` (developer). *How:* `@payloadcms/plugin-redirects` + lookup on a 404.
+- **6.2 [Core]** Import a list of redirects in one go via Excel/CSV (needed for the migration from Mach3).
+- **6.3 [Core]** Set a page to **410 – deliberately removed**.
+- **6.4 [Core]** Fill the 404 page yourself (text, search field, popular links). *How:* `not-found.tsx` that reads a global.
+- **6.5 [Core]** Edit `robots.txt`. *How:* `src/app/robots.ts` + extra rules from a global.
+- **6.6 [Core]** The sitemap updates itself on publish, edit or delete. *Now:* `src/app/sitemap.ts` (fixed routes automatically; dynamic routes via `extra` or the database — Build rule).
+- **6.7 [Core]** List of URLs that return a 404, with one-click redirect creation.
+- **6.8 [Core]** Redirect a whole folder at once (everything under `/oud/` to `/nieuw/`). *Now:* `redirects.json` with `"/oud/:path*"`.
+- **6.9 [Choice]** Warning when deleting a page that other pages still link to.
 
-## 7. Bedrijfsgegevens en structured data
+## 7. Company details and structured data
 
-De marketeer vult gewone velden in; de site maakt daar zelf structured data van voor Google en AI.
+The marketer fills in plain fields; the site turns them into structured data for Google and AI.
 
-- **7.1 [Core]** Bedrijfsgegevens op één plek: naam, logo, adres, telefoon, e-mail, KvK, openingstijden, links naar LinkedIn, Instagram, Facebook, TikTok en YouTube. *Hoe:* een `bedrijf`-global.
-- **7.2 [Bouw]** Die gegevens verschijnen overal hetzelfde: footer, contactpagina en structured data (lokale SEO en AI). Nooit hardcoded op meerdere plekken.
-- **7.3 [Bouw]** Artikelen krijgen automatisch Article-markup met auteur en datums.
-- **7.4 [Bouw]** FAQ-blokken krijgen automatisch FAQPage-markup.
-- **7.5 [Core]** Elke pagina automatisch een kruimelpad, **zichtbaar én als BreadcrumbList-markup**.
-- **7.6 [Bouw]** Vestigingen, diensten, vacatures, evenementen, video's en producten krijgen automatisch de passende markup (LocalBusiness, Service, JobPosting, Event, VideoObject, Product).
-- **7.7 [Bouw]** Alle markup komt foutloos door de [Rich Results Test](https://search.google.com/test/rich-results).
+- **7.1 [Core]** Company details in one place: name, logo, address, phone, email, KvK (Chamber of Commerce number), opening hours, links to LinkedIn, Instagram, Facebook, TikTok and YouTube. *How:* a `bedrijf` global.
+- **7.2 [Build]** Those details appear the same everywhere: footer, contact page and structured data (local SEO and AI). Never hardcoded in several places.
+- **7.3 [Build]** Articles automatically get Article markup with author and dates.
+- **7.4 [Build]** FAQ blocks automatically get FAQPage markup.
+- **7.5 [Core]** Every page automatically gets a breadcrumb, **visible and as BreadcrumbList markup**.
+- **7.6 [Build]** Locations, services, vacancies, events, videos and products automatically get the matching markup (LocalBusiness, Service, JobPosting, Event, VideoObject, Product).
+- **7.7 [Build]** All markup passes the [Rich Results Test](https://search.google.com/test/rich-results) without errors.
 
-## 8. Zichtbaar in ChatGPT en andere AI
+## 8. Visible in ChatGPT and other AI
 
-ChatGPT, Perplexity, Claude, Copilot en Google AI Overviews citeren alleen wat ze direct kunnen lezen.
+ChatGPT, Perplexity, Claude, Copilot and Google AI Overviews only cite what they can read directly.
 
-- **8.1 [Core]** Per AI-bot instellen of hij de site mag lezen. **Standaard: zoekbots toegestaan** (OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User, Bingbot voor Copilot); **trainingsbots per klant aan/uit** (GPTBot, ClaudeBot, Google-Extended, CCBot, Applebot-Extended). *Hoe:* regels in `src/app/robots.ts`, instelbaar via een global.
-- **8.2 [Bouw]** Alle tekst in blokken, ook in FAQ's, tabs en uitklapblokken, is leesbaar zonder klikken: de inhoud staat server-side in de HTML.
-- **8.3 [Bouw]** Tabellen zijn echte tabellen, geen afbeelding.
-- **8.4 [Bouw]** De "laatst bijgewerkt"-datum staat zichtbaar op de pagina.
-- **8.5 [Core]** Een `llms.txt` die de site zelf maakt en die de marketeer kan aanvullen. *Hoe:* `src/app/llms.txt/route.ts` (pagina's + samenvattingen) + vrij tekstveld in een global.
-- **8.6 [Bouw]** Blok "kort antwoord" bovenaan pagina's (zie 2.12).
+- **8.1 [Core]** Set per AI bot whether it may read the site. **Default: search bots allowed** (OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User, Bingbot for Copilot); **training bots on/off per client** (GPTBot, ClaudeBot, Google-Extended, CCBot, Applebot-Extended). *How:* rules in `src/app/robots.ts`, configurable via a global.
+- **8.2 [Build]** All text in blocks, including FAQs, tabs and collapsible sections, is readable without clicking: the content is in the server-side HTML.
+- **8.3 [Build]** Tables are real tables, not an image.
+- **8.4 [Build]** The "last updated" date is visible on the page.
+- **8.5 [Core]** An `llms.txt` that the site generates itself and the marketer can add to. *How:* `src/app/llms.txt/route.ts` (pages + summaries) + a free-text field in a global.
+- **8.6 [Build]** A "short answer" block at the top of pages (see 2.12).
 
-## 9. Codes en tracking
+## 9. Codes and tracking
 
-De meeste tools (GA4, Meta Pixel, LinkedIn, Hotjar, Clarity) zetten de marketeers zelf in
-Google Tag Manager. De site moet vooral een paar codes kunnen bevatten en de juiste events doorgeven.
+Most tools (GA4, Meta Pixel, LinkedIn, Hotjar, Clarity) are set up by the marketers themselves in
+Google Tag Manager. The site mainly needs to hold a few codes and pass on the right events.
 
-- **9.1 [Core]** GTM-code (`GTM-XXXXXXX`) invullen in de instellingen; komt op elke pagina. *Hoe:* veld in een `instellingen`-global → `GoogleTagManager` uit `@next/third-parties/google`.
-- **9.2 [Core]** Code van de cookiebanner invullen (Cookiebot, CookieYes…), werkend met **Google Consent Mode v2** (consent default `denied` vóór GTM laadt).
-- **9.3 [Core]** Verificatiecode van Google Search Console. *Hoe:* `metadata.verification.google`.
-- **9.4 [Core]** Domeinverificatie van Meta. *Hoe:* `metadata.other['facebook-domain-verification']`.
-- **9.5 [Core]** Op één pagina een extra code plaatsen (bv. alleen de bedankpagina).
-- **9.6 [Core]** Site-breed extra code in head en body, voor tools die niet via GTM kunnen.
-- **9.7 [Bouw]** Link in de footer waarmee bezoekers hun cookiekeuze wijzigen.
-- **9.8 [Core]** **Geen tracking op test- en voorbeeldomgevingen.** *Hoe:* GTM/cookiebanner alleen renderen als de host gelijk is aan `SITE_URL` (zelfde logica als de noindex in `next.config.ts`).
+- **9.1 [Core]** Enter the GTM code (`GTM-XXXXXXX`) in the settings; it goes on every page. *How:* field in an `instellingen` global → `GoogleTagManager` from `@next/third-parties/google`.
+- **9.2 [Core]** Enter the cookie banner code (Cookiebot, CookieYes…), working with **Google Consent Mode v2** (consent default `denied` before GTM loads).
+- **9.3 [Core]** Google Search Console verification code. *How:* `metadata.verification.google`.
+- **9.4 [Core]** Meta domain verification. *How:* `metadata.other['facebook-domain-verification']`.
+- **9.5 [Core]** Place an extra code on a single page (e.g. only the thank-you page).
+- **9.6 [Core]** Site-wide extra code in head and body, for tools that cannot go through GTM.
+- **9.7 [Build]** A link in the footer that lets visitors change their cookie choice.
+- **9.8 [Core]** **No tracking on test and preview environments.** *How:* only render GTM/the cookie banner when the host equals `SITE_URL` (same logic as the noindex in `next.config.ts`).
 
-Wat de site zelf naar de `dataLayer` moet sturen:
+What the site itself must send to the `dataLayer`:
 
-- **9.9 [Core]** Bij elke paginawissel een `page_view`, ook bij client-side navigatie. *Hoe:* client-component op `usePathname()`.
-- **9.10 [Bouw]** `form_submit` met `form_name` na een succesvol verstuurd formulier.
-- **9.11 [Bouw]** Event bij klik op telefoonnummer, e-mail, WhatsApp, CTA-knop of download (bv. `click_phone`, `click_email`, `click_whatsapp`, `click_cta`, `file_download`).
-- **9.12 [Bouw]** Vaste naam op knoppen en blokken (`data-track="hero-cta"`), zodat metingen niet breken als het design verandert.
-- **9.13 [Core]** Campagnegegevens uit de URL onthouden (UTM's, `gclid`, `gbraid`, `wbraid`, `fbclid`) en meesturen met elk formulier.
-- **9.14 [Later]** Eigen adres voor GTM (server-side tagging, bv. `meten.klantnaam.nl`).
-- **9.15 [Later]** Events bij scrollen, video kijken en zoeken op de site.
+- **9.9 [Core]** A `page_view` on every page change, including client-side navigation. *How:* client component on `usePathname()`.
+- **9.10 [Build]** `form_submit` with `form_name` after a form has been sent successfully.
+- **9.11 [Build]** Event on a click on a phone number, email, WhatsApp, CTA button or download (e.g. `click_phone`, `click_email`, `click_whatsapp`, `click_cta`, `file_download`).
+- **9.12 [Build]** A fixed name on buttons and blocks (`data-track="hero-cta"`), so measurements do not break when the design changes.
+- **9.13 [Core]** Remember campaign data from the URL (UTMs, `gclid`, `gbraid`, `wbraid`, `fbclid`) and send it with every form.
+- **9.14 [Later]** Custom domain for GTM (server-side tagging, e.g. `meten.klantnaam.nl`).
+- **9.15 [Later]** Events on scrolling, watching video and on-site search.
 
-## 10. Formulieren en landingspagina's
+## 10. Forms and landing pages
 
-- **10.1 [Core]** Zelf formulieren maken: velden toevoegen, verplicht maken, keuzelijsten, vinkjes, bestand uploaden. *Hoe:* `@payloadcms/plugin-form-builder`.
-- **10.2 [Core]** Per formulier instellen wie de inzending krijgt, welke bevestigingsmail de invuller krijgt en welke bedankpagina/-melding verschijnt.
-- **10.3 [Bouw]** Formulier als onderdeel op elke pagina kunnen zetten.
-- **10.4 [Core]** Inzendingen terugzien in het CMS en exporteren.
-- **10.5 [Core]** Formulier koppelen aan CRM/mailprogramma (HubSpot, ActiveCampaign, Mailchimp…).
-- **10.6 [Core]** Spambeveiliging zonder puzzels voor de bezoeker (honeypot + tijdscheck, of onzichtbare Turnstile).
-- **10.7 [Bouw]** Landingspagina voor een campagne zonder hoofdmenu, standaard niet in Google (noindex, niet in de sitemap).
-- **10.8 [Later]** Formulieren in meerdere stappen.
-- **10.9 [Later]** Velden die alleen verschijnen bij een bepaald antwoord.
-- **10.10 [Later]** Pagina in twee varianten testen (A/B-test).
-- **10.11 [Later]** Afsprakenplanner (Calendly e.d.) als onderdeel — laden na klik (12.2).
-- **10.12 [Later]** Pop-up of slide-in met formulier.
+- **10.1 [Core]** Build forms yourself: add fields, make them required, dropdowns, checkboxes, file upload. *How:* `@payloadcms/plugin-form-builder`.
+- **10.2 [Core]** Set per form who receives the submission, which confirmation email the submitter gets and which thank-you page/message appears.
+- **10.3 [Build]** Be able to place a form as a section on any page.
+- **10.4 [Core]** View submissions in the CMS and export them.
+- **10.5 [Core]** Connect a form to a CRM/mailing tool (HubSpot, ActiveCampaign, Mailchimp…).
+- **10.6 [Core]** Spam protection without puzzles for the visitor (honeypot + time check, or invisible Turnstile).
+- **10.7 [Build]** Campaign landing page without the main menu, not in Google by default (noindex, not in the sitemap).
+- **10.8 [Later]** Multi-step forms.
+- **10.9 [Later]** Fields that only appear for a particular answer.
+- **10.10 [Later]** Test a page in two variants (A/B test).
+- **10.11 [Later]** Appointment scheduler (Calendly etc.) as a section — load after a click (12.2).
+- **10.12 [Later]** Pop-up or slide-in with a form.
 
-## 11. Talen en vestigingen
+## 11. Languages and locations
 
-Alleen nodig bij klanten waar dit speelt.
+Only needed for clients where this applies.
 
-- **11.1 [Site]** Pagina in meerdere talen, per taal een eigen URL, meta title, description en alt-teksten. *Hoe:* Payload `localization` + taalprefix in de routes.
-- **11.2 [Site]** De site koppelt taalversies zelf voor Google (**hreflang**, incl. `x-default`). *Hoe:* `alternates.languages` in de metadata.
-- **11.3 [Site]** De taalknop gaat naar dezelfde pagina in de andere taal, niet naar de homepage.
-- **11.4 [Site]** Vestigingen met adres, openingstijden (ook feestdagen), telefoon, foto's en route; elke vestiging een eigen pagina (LocalBusiness-markup).
-- **11.5 [Site]** Bij een webshop: per filter/categorie bepalen of die in Google mag, met eigen title en tekst.
+- **11.1 [Site]** Page in several languages, each language with its own URL, meta title, description and alt texts. *How:* Payload `localization` + a language prefix in the routes.
+- **11.2 [Site]** The site links language versions for Google itself (**hreflang**, incl. `x-default`). *How:* `alternates.languages` in the metadata.
+- **11.3 [Site]** The language switcher goes to the same page in the other language, not to the home page.
+- **11.4 [Site]** Locations with address, opening hours (including public holidays), phone, photos and directions; each location has its own page (LocalBusiness markup).
+- **11.5 [Site]** For a web shop: decide per filter/category whether it may be in Google, with its own title and text.
 
-## 12. Wat de site vanzelf moet doen
+## 12. What the site must do on its own
 
-De marketeer stelt hier niets voor in, maar het moet kloppen.
+The marketer configures nothing here, but it has to be right.
 
-- **12.1 [Bouw]** Alle pagina's snel op mobiel en groen op de Core Web Vitals: **LCP < 2,5 s, INP < 200 ms, CLS < 0,1**, ook met cookiebanner en tracking aan.
-- **12.2 [Bouw]** Video's, kaarten en chatwidgets laden pas als ze nodig zijn.
-- **12.3 [Bouw]** De pagina verspringt niet tijdens het laden, ook niet door de cookiebanner.
-- **12.4 [Bouw]** Alle tekst staat direct in de HTML (server components), zodat Google en AI-bots alles lezen.
-- **12.5 [Site]** Eén adres per pagina: met/zonder www en met/zonder `/` aan het eind sturen door naar één versie. *Nu:* Next stuurt de trailing slash door; www ↔ zonder www bij livegang (`docs/SEO.md`).
-- **12.6 [Bouw]** Links met UTM's of advertentie-ID's leveren geen dubbele pagina's op. *Hoe:* canonical naar het schone pad (altijd `path` meegeven aan `seoMetadata`).
-- **12.7 [Core]** Test- en voorbeeldomgevingen verschijnen niet in Google. *Nu:* `X-Robots-Tag: noindex` op alles behalve `SITE_URL`.
-- **12.8 [Core]** De sitemap staat op `/sitemap.xml` en is altijd actueel.
-- **12.9 [Bouw]** De 404-pagina geeft echt een 404 door. *Hoe:* `notFound()` uit `next/navigation`, nooit een 200 met "niet gevonden".
-- **12.10 [Core]** Bij delen zonder eigen deelafbeelding maakt de site automatisch een nette afbeelding (titel + logo). *Hoe:* `opengraph-image.tsx` met `ImageResponse` uit `next/og`.
-- **12.11 [Bouw]** Elk onderdeel werkt goed op mobiel: leesbare tekst (≥ 16 px), knoppen groot genoeg om op te tikken (≥ 44 × 44 px).
+- **12.1 [Build]** All pages fast on mobile and green on the Core Web Vitals: **LCP < 2.5 s, INP < 200 ms, CLS < 0.1**, also with the cookie banner and tracking enabled.
+- **12.2 [Build]** Videos, maps and chat widgets only load when they are needed.
+- **12.3 [Build]** The page does not shift while loading, not even because of the cookie banner.
+- **12.4 [Build]** All text is directly in the HTML (server components), so Google and AI bots can read everything.
+- **12.5 [Site]** One address per page: with/without www and with/without a trailing `/` redirect to one version. *Now:* Next redirects the trailing slash; www ↔ non-www at go-live (`docs/SEO.md`).
+- **12.6 [Build]** Links with UTMs or ad IDs do not create duplicate pages. *How:* canonical to the clean path (always pass `path` to `seoMetadata`).
+- **12.7 [Core]** Test and preview environments do not appear in Google. *Now:* `X-Robots-Tag: noindex` on everything except `SITE_URL`.
+- **12.8 [Core]** The sitemap is at `/sitemap.xml` and is always up to date.
+- **12.9 [Build]** The 404 page really returns a 404. *How:* `notFound()` from `next/navigation`, never a 200 with "not found".
+- **12.10 [Core]** When a page without its own share image is shared, the site automatically generates a tidy image (title + logo). *How:* `opengraph-image.tsx` with `ImageResponse` from `next/og`.
+- **12.11 [Build]** Every part works well on mobile: readable text (≥ 16 px), buttons large enough to tap (≥ 44 × 44 px).

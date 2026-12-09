@@ -1,170 +1,169 @@
-# Deployen naar Railway (Postgres + dev/prod)
+# Deploying to Railway (Postgres + dev/prod)
 
-> **Nieuwe klantsite?** Werk niet in deze template — maak eerst een eigen
-> kopie-repo. Zie [NEW-SITE.md](NEW-SITE.md). Deze gids beschrijft de
-> Railway-opzet zelf (Postgres/Bucket/vars).
+> **New client site?** Don't work in this template — first create your own
+> copy repo. See [NEW-SITE.md](NEW-SITE.md). This guide describes the
+> Railway setup itself (Postgres/Bucket/vars).
 
-Eén gedeelde Postgres per omgeving. Geen seed, geen export/import, geen
-SQLite-bestand. Het model:
+One shared Postgres per environment. No seed, no export/import, no
+SQLite file. The model:
 
-- **Database** = een Railway **Postgres-service** (los vlak, eigen connectie).
-- **Omgevingen** = Railway **environments** (`production`, evt. `staging`), elk met
-  z'n eigen Postgres. Elke omgeving is **migratie-only**: bij de deploy draait
+- **Database** = a Railway **Postgres service** (separate block, its own connection).
+- **Environments** = Railway **environments** (`production`, optionally `staging`), each with
+  its own Postgres. Every environment is **migration-only**: the deploy runs
   `payload migrate`.
-- **Lokaal** ontwikkel je tegen een **eigen, lokale Postgres** — óók migratie-only
-  (`push: false`), net als Railway. Zie [DEVELOPING.md](DEVELOPING.md).
-- **Media** = een **Bucket** (S3-compatible object-storage). Foto's die in de
-  admin geüpload worden landen daar → persistent, geen volume nodig. Lokaal
-  (zonder `S3_BUCKET`) vallen uploads terug op `./media`.
-- **Livegaan** = pushen → deploy draait de migraties → schema + code staan live.
+- **Locally** you develop against **your own local Postgres** — also migration-only
+  (`push: false`), just like Railway. See [DEVELOPING.md](DEVELOPING.md).
+- **Media** = a **Bucket** (S3-compatible object storage). Photos uploaded in the
+  admin land there → persistent, no volume needed. Locally
+  (without `S3_BUCKET`) uploads fall back to `./media`.
+- **Going live** = push → the deploy runs the migrations → schema + code are live.
 
-> Waarom Postgres i.p.v. SQLite-op-volume? Een losse database-service is
-> zichtbaar als eigen vlak, kent meerdere schrijvers (schalen), en heeft nette
-> backups. De prijs: een extra service.
+> Why Postgres instead of SQLite on a volume? A separate database service is
+> visible as its own block, supports multiple writers (scaling), and has proper
+> backups. The price: one extra service.
 
-> ℹ️ **Schema-wijzigingen gaan overal via migraties** (`push: false`). Verander je
-> een veld, dan hoort daar een migratie bij (`npm run migrate:create`), lokaal én
-> op Railway — nooit een auto-push. Zie [DEVELOPING.md](DEVELOPING.md).
+> ℹ️ **Schema changes go through migrations everywhere** (`push: false`). If you change
+> a field, it needs a migration (`npm run migrate:create`), locally and
+> on Railway — never an auto-push. See [DEVELOPING.md](DEVELOPING.md).
 
 ---
 
-## De Railway-template (dit ís je "setup script")
+## The Railway template (this *is* your "setup script")
 
-Je hoeft niks te scripten: een Railway-**template** zet in één klik de
-Postgres-service + de app-service neer en koppelt de database automatisch.
+You don't need to script anything: a Railway **template** sets up the
+Postgres service + the app service in one click and links the database automatically.
 
-**Template maken (eenmalig, in het Railway-dashboard):**
+**Creating the template (once, in the Railway dashboard):**
 
-1. Push deze repo naar een **publieke** GitHub-repo (Railway-templates hebben
-   een publieke bron nodig).
+1. Push this repo to a **public** GitHub repo (Railway templates need
+   a public source).
 2. Railway → **Templates → New Template**.
-3. Voeg drie services toe op het canvas:
-   - **Database → PostgreSQL** (Railway's kant-en-klare Postgres).
-   - **Bucket** (S3-compatible object-storage voor de media).
-   - **GitHub Repo** → deze repo. Railpack detecteert Next.js.
-4. Bij de app-service, onder **Variables**, koppel database + bucket:
-   - `DATABASE_URI` = `${{Postgres.DATABASE_URL}}`  ← referentie naar de Postgres-service
-   - `PAYLOAD_SECRET` = genereer één (zie hieronder). Zet 'm als template-variabele
-     zodat elke deploy een eigen secret krijgt.
+3. Add three services to the canvas:
+   - **Database → PostgreSQL** (Railway's ready-made Postgres).
+   - **Bucket** (S3-compatible object storage for the media).
+   - **GitHub Repo** → this repo. Railpack detects Next.js.
+4. On the app service, under **Variables**, link the database + bucket:
+   - `DATABASE_URI` = `${{Postgres.DATABASE_URL}}`  ← reference to the Postgres service
+   - `PAYLOAD_SECRET` = generate one (see below). Set it as a template variable
+     so every deploy gets its own secret.
    - `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` =
-     referenties naar de variabelen van de **Bucket**-service (`${{Bucket.…}}`).
-     De exacte namen zie je in de Variables-tab van de Bucket.
-5. **Publish**. Iedereen die de template deployt krijgt Postgres + Bucket + app,
-   automatisch gekoppeld.
+     references to the variables of the **Bucket** service (`${{Bucket.…}}`).
+     The exact names are in the Bucket's Variables tab.
+5. **Publish**. Anyone who deploys the template gets Postgres + Bucket + app,
+   linked automatically.
 
-### Start-commando en healthcheck
+### Start command and healthcheck
 
-Beide staan per site in `.railway/railway.ts` (Railway Infrastructure as Code) en
-op de app-service in Railway:
+Both live per site in `.railway/railway.ts` (Railway Infrastructure as Code) and
+on the app service in Railway:
 
-- **Start-commando** `npm run migrate && npm start`: eerst de migraties, dan de
+- **Start command** `npm run migrate && npm start`: first the migrations, then the
   server.
-- **Healthcheck** op `/`, timeout 600 s. Zonder healthcheck vervangt Railway de
-  draaiende versie zodra de nieuwe container start; faalt daarna de migratie (of
-  de start), dan is de site plat. Mét healthcheck blijft de oude versie online tot
-  de nieuwe een `200` geeft op `/`; faalt de nieuwe, dan blijft de oude gewoon
-  staan. De 600 s geven een trage migratie de ruimte.
+- **Healthcheck** on `/`, timeout 600 s. Without a healthcheck Railway replaces the
+  running version as soon as the new container starts; if the migration (or
+  the start) then fails, the site is down. With a healthcheck the old version stays online until
+  the new one returns a `200` on `/`; if the new one fails, the old one simply
+  stays up. The 600 s give a slow migration room to finish.
 
-`railway.json` (Config as Code) is vervangen: Railway leest dat bestand na
-2026-12-01 niet meer. Let op het verschil: Railway leest `.railway/` **niet** bij
-een deploy. Het bestand is de bron; `railway config apply` zet de waarden op de
-service. Wijzig ze dus niet alleen in het dashboard, anders wist de volgende apply
-ze weer.
+`railway.json` (Config as Code) has been replaced: Railway no longer reads that file after
+2026-12-01. Note the difference: Railway does **not** read `.railway/` during
+a deploy. The file is the source; `railway config apply` sets the values on the
+service. So don't change them only in the dashboard, or the next apply will
+wipe them again.
 
-Instellen of bijwerken, in een site-map die met `railway link` aan het eigen
-project hangt:
+To set up or update, in a site folder linked to its own project with `railway link`:
 
 ```bash
-node scripts/railway-iac.mjs   # .railway/railway.ts maken (railway config pull) of bijwerken
-railway config plan            # verwacht: alleen start/healthcheck, nooit een delete
+node scripts/railway-iac.mjs   # create .railway/railway.ts (railway config pull) or update it
+railway config plan            # expected: only start/healthcheck, never a delete
 railway config apply
 ```
 
-Het script haalt bij ontbreken eerst de huidige Railway-staat op als code
-(Postgres, Bucket, volume, variabelen als `preserve()`), zet daarna start-commando
-en healthcheck op de service `payload-railway` en verwijdert een oude
-`railway.json`. De waarden staan bovenin het script. Het bestand beschrijft het
-héle project: wat je eruit weghaalt, verwijdert `apply` in Railway. De template
-zelf heeft daarom geen `.railway/railway.ts`; die is per site.
+If the file is missing, the script first pulls the current Railway state as code
+(Postgres, Bucket, volume, variables as `preserve()`), then sets the start command
+and healthcheck on the `payload-railway` service and removes an old
+`railway.json`. The values are at the top of the script. The file describes the
+*entire* project: whatever you remove from it, `apply` deletes in Railway. That is why the template
+itself has no `.railway/railway.ts`; it is per site.
 
-## Een staging-omgeving (optioneel)
+## A staging environment (optional)
 
-Een template-deploy geeft je één omgeving (`production`). Wil je een test-omgeving:
+A template deploy gives you one environment (`production`). If you want a test environment:
 
-1. Project → **Environments → New Environment** → `staging`. Railway **fork**t de
-   services, dus `staging` krijgt z'n **eigen** Postgres + Bucket + app.
-2. Zo heb je twee gescheiden, migratie-beheerde deploys: staging- en prod-data
-   lopen niet door elkaar.
+1. Project → **Environments → New Environment** → `staging`. Railway **forks** the
+   services, so `staging` gets its **own** Postgres + Bucket + app.
+2. This gives you two separate, migration-managed deploys: staging and prod data
+   don't mix.
 
-Beide omgevingen draaien `payload migrate` bij de deploy — verbind er dus **niet**
-lokaal mee (zie de waarschuwing bovenaan).
+Both environments run `payload migrate` on deploy — so do **not** connect to them
+locally (see the warning at the top).
 
-## Lokaal ontwikkelen
+## Developing locally
 
-Draai lokaal tegen een **eigen lokale Postgres**, niet tegen Railway. De volledige
-workflow (database opzetten, velden toevoegen, migraties) staat in
+Run locally against **your own local Postgres**, not against Railway. The full
+workflow (setting up the database, adding fields, migrations) is in
 **[DEVELOPING.md](DEVELOPING.md)**.
 
-## Migraties (nodig voor productie)
+## Migrations (required for production)
 
-Schema-wijzigingen gaan **overal** via migraties (`push: false`) — geen auto-push,
-lokaal noch op Railway. Na elke content-veld-wijziging:
+Schema changes go through migrations **everywhere** (`push: false`) — no auto-push,
+neither locally nor on Railway. After every content field change:
 
 ```bash
-npm run migrate:create -- <naam>   # genereert src/migrations/ tegen je Postgres-schema
-npm run migrate                    # past 'm toe op je lokale database
+npm run migrate:create -- <name>   # generates src/migrations/ against your Postgres schema
+npm run migrate                    # applies it to your local database
 git add src/migrations && git commit -m "chore: migration" && git push
 ```
 
-Railway draait `npm run migrate` bij elke deploy (staat in het start-commando),
-dus prod krijgt de migratie automatisch.
+Railway runs `npm run migrate` on every deploy (it is in the start command),
+so prod gets the migration automatically.
 
-> De template-repo bevat al een initiële migratie. Genereer een nieuwe met
-> `npm run migrate:create` (tegen je lokale Postgres) telkens als je
-> content-velden wijzigt, en commit 'm.
+> The template repo already contains an initial migration. Generate a new one with
+> `npm run migrate:create` (against your local Postgres) every time you
+> change content fields, and commit it.
 
-## Environment variables (per app-service)
+## Environment variables (per app service)
 
-| Variable | Waarde |
+| Variable | Value |
 |----------|--------|
-| `DATABASE_URI` | `${{Postgres.DATABASE_URL}}` (referentie naar de Postgres-service) |
-| `PAYLOAD_SECRET` | unieke secret (`node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`) |
-| `S3_BUCKET` / `S3_ENDPOINT` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | referenties naar de **Bucket**-service (`${{Bucket.…}}`) |
-| `S3_REGION` | `auto` (optioneel; default is `auto`) |
-| `USERCENTRICS_ID` | alleen production: settings-ID van de cookiebanner van de klant (zie [SEO.md](SEO.md#cookiebanner-usercentrics)) |
-| `GTM_ID` | alleen production: container-ID `GTM-XXXXXXX` van de klant (zie [SEO.md](SEO.md#google-tag-manager--consent-mode-v2)) |
-| `SMTP_*` óf `MS_*` + `EMAIL_FROM` | alleen production, bij livegang: de e-mailprovider (SMTP of Microsoft 365), zie [EMAIL.md](EMAIL.md) |
+| `DATABASE_URI` | `${{Postgres.DATABASE_URL}}` (reference to the Postgres service) |
+| `PAYLOAD_SECRET` | unique secret (`node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`) |
+| `S3_BUCKET` / `S3_ENDPOINT` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | references to the **Bucket** service (`${{Bucket.…}}`) |
+| `S3_REGION` | `auto` (optional; default is `auto`) |
+| `USERCENTRICS_ID` | production only: settings ID of the client's cookie banner (see [SEO.md](SEO.md#cookie-banner-usercentrics)) |
+| `GTM_ID` | production only: the client's container ID `GTM-XXXXXXX` (see [SEO.md](SEO.md#google-tag-manager--consent-mode-v2)) |
+| `SMTP_*` or `MS_*` + `EMAIL_FROM` | production only, at go-live: the email provider (SMTP or Microsoft 365), see [EMAIL.md](EMAIL.md) |
 
-## Media (en waarom database + opslag los staan)
+## Media (and why database and storage are separate)
 
-Drie soorten data, drie plekken — bewust gescheiden:
+Three kinds of data, three places — deliberately separated:
 
-- **Tekst / content** (pagina's, velden, relaties) → de **Postgres-service**. Eigen
-  persistente opslag; content-wijzigingen in de admin overleven elke redeploy.
-- **Afbeeldingen** → de **Bucket** (S3-compatible). Uploads via de admin landen
-  daar en zijn gedeeld over dev én prod. De `s3Storage`-plugin in
-  `payload.config.ts` regelt dit; hij is actief zodra `S3_BUCKET` gezet is.
-- **Lokaal** (zonder `S3_BUCKET`) → uploads vallen terug op `./media` op schijf,
-  handig voor snel lokaal testen.
+- **Text / content** (pages, fields, relations) → the **Postgres service**. Its own
+  persistent storage; content changes in the admin survive every redeploy.
+- **Images** → the **Bucket** (S3-compatible). Uploads via the admin land
+  there and are shared across dev and prod. The `s3Storage` plugin in
+  `payload.config.ts` handles this; it is active as soon as `S3_BUCKET` is set.
+- **Locally** (without `S3_BUCKET`) → uploads fall back to `./media` on disk,
+  handy for quick local testing.
 
-Waarom niet op een volume of in de repo? Een volume hangt per environment (niet
-gedeeld), en repo-media botst met de map waaruit Payload serveert. Een bucket
-heeft dat probleem niet: één opslag, overal dezelfde URL's, geen redeploy-verlies.
+Why not on a volume or in the repo? A volume is per environment (not
+shared), and repo media clashes with the folder Payload serves from. A bucket
+doesn't have that problem: one storage, the same URLs everywhere, nothing lost on redeploy.
 
-> **Draait 'ie? Dan verder ontwikkelen:** hoe je lokaal aan de site werkt staat
+> **Is it running? Then keep developing:** how to work on the site locally is
 > in [DEVELOPING.md](DEVELOPING.md).
 
-## Bij latere wijzigingen
+## For later changes
 
-- **Content-velden veranderd** (`src/content/*`)? → `npm run generate:types`,
-  `npm run migrate:create -- <naam>`, `npm run migrate` (lokaal), commit de
-  migratie, push. Railway past 'm toe.
-- **Content/afbeeldingen**? → gewoon in de admin invoeren; staat direct in de
-  gedeelde database. Geen seed, geen push.
-- **Alleen opmaak/routes**? → gewoon pushen.
+- **Content fields changed** (`src/content/*`)? → `npm run generate:types`,
+  `npm run migrate:create -- <name>`, `npm run migrate` (locally), commit the
+  migration, push. Railway applies it.
+- **Content/images**? → just enter them in the admin; they go straight into the
+  shared database. No seed, no push.
+- **Only styling/routes**? → just push.
 
-## Schalen
+## Scaling
 
-Postgres kent meerdere schrijvers, dus je kunt de app-service horizontaal
-schalen zonder het single-writer-probleem van SQLite. De Postgres-service zelf
-schaal je in Railway (plan/resources).
+Postgres supports multiple writers, so you can scale the app service horizontally
+without SQLite's single-writer problem. You scale the Postgres service itself
+in Railway (plan/resources).

@@ -1,116 +1,116 @@
-# Onderhoud over meerdere client-sites
+# Maintenance across multiple client sites
 
-Deze template is de **bron** waaruit we per klant een site bouwen. Dit document beschrijft
-hoe je een nieuwe site opzet, en — belangrijk — hoe je een bugfix of verbetering aan de
-template naar álle bestaande sites krijgt.
+This template is the **source** from which we build a site per client. This document describes
+how to set up a new site and — importantly — how to get a bug fix or improvement to the
+template into all existing sites.
 
-## Het model: template (upstream) + fork per klant
+## The model: template (upstream) + fork per client
 
 ```
-        payload-template   ← deze repo (de "core", onze bron)
+        payload-template   ← this repo (the "core", our source)
         /      |       \
-   klant-a   klant-b   klant-c   ← elk een kopie met eigen pagina's, eigen Postgres + Bucket
+   client-a  client-b  client-c   ← each a copy with its own pages, own Postgres + Bucket
 ```
 
-- **Deze repo** = de gedeelde basis: Payload-config, de content-helpers, scripts, docs.
-- **Elke klant-site** = een kopie met eigen content-groepen, routes, styling, database + Bucket.
-- **[Bureauvdo/fleet](https://github.com/Bureauvdo/fleet)** = de laag erboven: `sites.json` als
-  register van alle sites, en het `fleet`-script voor status en bulk-acties (`sync`, `run`).
+- **This repo** = the shared base: Payload config, the content helpers, scripts, docs.
+- **Each client site** = a copy with its own content groups, routes, styling, database + Bucket.
+- **[Bureauvdo/fleet](https://github.com/Bureauvdo/fleet)** = the layer above: `sites.json` as the
+  registry of all sites, and the `fleet` script for status and bulk actions (`sync`, `run`).
 
-De sleutel tot pijnloze updates is de **core/site-specifiek-scheiding** (zie de tabel in
-[CLAUDE.md](../CLAUDE.md#core-vs-site-specific-important-for-updates)). Klantwerk zit in
-*andere bestanden* dan de core, dus een template-fix botst zelden met klantwerk.
+The key to painless updates is the **core/site-specific split** (see the table in
+[CLAUDE.md](../CLAUDE.md#core-vs-site-specific-important-for-updates)). Client work lives in
+*different files* than the core, so a template fix rarely conflicts with client work.
 
-## Nieuwe klant-site opzetten
+## Setting up a new client site
 
-Zie **[NEW-SITE.md](NEW-SITE.md)** — de volledige flow: kopie van de template maken
-(`Use this template`), op Railway zetten, Railway op de kopie laten wijzen, registreren in
-`sites.json` van fleet, lokaal ontwikkelen. Kort samengevat: je werkt **nooit in deze
-template**, maar per klant in een eigen kopie-repo.
+See **[NEW-SITE.md](NEW-SITE.md)** — the full flow: make a copy of the template
+(`Use this template`), put it on Railway, point Railway at the copy, register it in fleet's
+`sites.json`, develop locally. In short: you **never work in this template**, but in a
+separate copy repo per client.
 
-## Een template-fix naar alle sites brengen
+## Getting a template fix to all sites
 
-Elke klant-repo is een **kopie** van de template zonder gedeelde git-historie, dus fixes gaan
-per commit (cherry-pick). Dat doet `fleet sync` voor alle sites tegelijk:
+Each client repo is a **copy** of the template without shared git history, so fixes go
+per commit (cherry-pick). `fleet sync` does that for all sites at once:
 
-1. **Fix in de template** (deze repo): PR, groene CI, mergen naar `main`.
-2. **In de fleet-repo:**
+1. **Fix in the template** (this repo): PR, green CI, merge to `main`.
+2. **In the fleet repo:**
    ```bash
-   ./fleet sync                 # alle sites, PR per site
-   ./fleet sync -o klant-a      # alleen deze site(s), kommagescheiden
+   ./fleet sync                 # all sites, one PR per site
+   ./fleet sync -o client-a     # only these site(s), comma-separated
    ```
 
-Per site leest `sync` `.template-sha` uit de site-repo (de laatste template-commit die de site
-heeft; zolang dat bestand er nog niet is `templateBase` uit `sites.json`), cherry-pickt in een
-verse checkout alle template-commits daarna, zet `.template-sha` bij en opent een PR op een
-`fleet/*`-branch. De CI van de site merget die PR zelf zodra build, migraties en smoke tests
-groen zijn. Twee soorten commits slaat `sync` over:
+Per site, `sync` reads `.template-sha` from the site repo (the last template commit the site
+has; as long as that file doesn't exist yet, `templateBase` from `sites.json`), cherry-picks all
+later template commits in a fresh checkout, updates `.template-sha` and opens a PR on a
+`fleet/*` branch. The site's CI merges that PR itself as soon as build, migrations and smoke tests
+are green. `sync` skips two kinds of commits:
 
-- **Dependency-bumps** (`chore(deps…`-commits en alles van Dependabot). Die doet Dependabot per
-  site al, en een lockfile cherry-picken conflicteert altijd.
-- **Merge-commits.**
+- **Dependency bumps** (`chore(deps…` commits and everything from Dependabot). Dependabot already
+  does those per site, and cherry-picking a lockfile always conflicts.
+- **Merge commits.**
 
-### Commit-conventie in de template
+### Commit convention in the template
 
-- Een dependency-bump altijd als **`chore(deps): …`** committen (`package.json` + lockfile).
-- Een migratie of codewijziging die bij zo'n bump hoort in een **aparte `fix:`-/`feat:`-commit**.
-  Zit die in de `chore(deps)`-commit, dan komt hij niet mee via `sync`.
-- Squash-mergen is prima; de squash-titel volgt dezelfde regel.
+- Always commit a dependency bump as **`chore(deps): …`** (`package.json` + lockfile).
+- A migration or code change that belongs with such a bump goes in a **separate `fix:`/`feat:` commit**.
+  If it's inside the `chore(deps)` commit, `sync` won't carry it over.
+- Squash merging is fine; the squash title follows the same rule.
 
-**Template-commits raken geen site-specifieke bestanden** (`src/app/(frontend)/**`,
-`home.ts`, `redirects.json`; zie de tabel in `CLAUDE.md`). Moet een feature iets in de
-layout of een pagina zetten, maak dan een core-component in `src/content/` en laat de site
-die eenmalig inbouwen. Voorbeeld: head-code komt in `<SiteHead />` (`src/content/head.tsx`),
-niet in de layout.
+**Template commits don't touch site-specific files** (`src/app/(frontend)/**`,
+`home.ts`, `redirects.json`; see the table in `CLAUDE.md`). If a feature needs to put something
+in the layout or a page, make a core component in `src/content/` and let the site
+build it in once. Example: head code goes in `<SiteHead />` (`src/content/head.tsx`),
+not in the layout.
 
-### Bij een conflict
+### On a conflict
 
-`sync` lost een paar conflicten zelf op: in site-specifieke bestanden (`src/app/(frontend)/**`,
-`src/content/home.ts`, `redirects.json`) blijft de site-versie staan, en de PR noemt die
-bestanden zodat je kunt nalopen of de template-wijziging er met de hand in moet. In `docs/*`
-wint de template; bestanden die de site verwijderd heeft blijven weg.
+`sync` resolves a few conflicts itself: in site-specific files (`src/app/(frontend)/**`,
+`src/content/home.ts`, `redirects.json`) the site version is kept, and the PR lists those
+files so you can check whether the template change needs to go in by hand. In `docs/*`
+the template wins; files the site has deleted stay deleted.
 
-Bij elk ander conflict stopt `sync` voor die site, houdt wat al wél is toegepast, zet `.template-sha` op de laatste
-gelukte commit en meldt in de PR welke commit handwerk is. Die ene commit haal je zelf binnen,
-in een **verse clone** van de site:
+On any other conflict `sync` stops for that site, keeps what was already applied, sets `.template-sha` to the last
+successful commit and reports in the PR which commit needs manual work. You bring in that one commit yourself,
+in a **fresh clone** of the site:
 
 ```bash
-git remote add template https://github.com/Bureauvdo/payload-railway.git   # eenmalig
+git remote add template https://github.com/Bureauvdo/payload-railway.git   # once
 git fetch template
-git cherry-pick <commit-hash>     # conflicten oplossen: hou de klant-versie
-npm install                       # als dependencies wijzigden
+git cherry-pick <commit-hash>     # resolve conflicts: keep the client version
+npm install                       # if dependencies changed
 npm run generate:types
-npm run generate:importmap        # als plugins/Payload-versie wijzigden
-npm run migrate:create -- <naam>  # als de fix content-velden raakt
+npm run generate:importmap        # if plugins/Payload version changed
+npm run migrate:create -- <name>  # if the fix touches content fields
 npm run migrate
 npm run typecheck && npm run build
-echo <commit-hash> > .template-sha   # anders probeert de volgende sync 'm opnieuw
+echo <commit-hash> > .template-sha   # otherwise the next sync tries it again
 git push
 ```
 
-Hou bij twijfel de klant-versie. De volgende `./fleet sync` gaat vanaf `.template-sha` verder.
+When in doubt, keep the client version. The next `./fleet sync` continues from `.template-sha`.
 
-**Sterk afgeweken site?** Als een klant-site ver van de template staat (eigen content-model,
-localization, veel eigen pagina's), loopt `sync` steeds op conflicten. Pas dan alleen de losse
-infra-wijziging met de hand toe en zet `.template-sha` door. Gebeurt dat vaak, zie
-[Toekomst](#toekomst-core-als-npm-package).
+**Heavily diverged site?** If a client site is far from the template (its own content model,
+localization, many custom pages), `sync` keeps running into conflicts. In that case apply only the single
+infra change by hand and move `.template-sha` forward. If that happens often, see
+[Future](#future-core-as-an-npm-package).
 
-⚠️ **Pas op met verouderde lokale checkouts.** Na een repo-rename of een kopie kun je meerdere
-mappen hebben die naar dezelfde URL wijzen, waarvan één nog de **oude historie** bevat. Push
-daar niet vanuit — dat zet de repo terug. `fleet` werkt daarom altijd in verse checkouts onder
-`~/.cache/fleet/`; doe bij handwerk hetzelfde. (Dit ging in de praktijk al bijna mis.)
+⚠️ **Watch out for stale local checkouts.** After a repo rename or a copy you can have multiple
+folders pointing at the same URL, one of which still contains the **old history**. Don't push
+from there — that resets the repo. That's why `fleet` always works in fresh checkouts under
+`~/.cache/fleet/`; do the same for manual work. (This nearly went wrong in practice.)
 
-### Payload-upgrade met migratie: `fleet run`
+### Payload upgrade with a migration: `fleet run`
 
-Dependabot bumpt Payload per site, maar een upgrade die een **core-migratie** nodig heeft moet
-versie én migratie in één PR krijgen. Dat is een `fleet run`: een shell-commando in elke site,
-PR bij wijziging (ook op een `fleet/*`-branch, dus automatisch gemerged bij groen).
+Dependabot bumps Payload per site, but an upgrade that needs a **core migration** must get
+version and migration in one PR. That's a `fleet run`: a shell command in each site,
+a PR on change (also on a `fleet/*` branch, so merged automatically when green).
 
-1. Upgrade eerst in de template: `chore(deps): …` met de versies, `fix: …` met de migratie
-   (zie [core-migraties](#migraties-in-de-template-core-migraties)).
-2. Dan fleet-breed, met de versies en de migratie uit stap 1:
+1. Upgrade in the template first: `chore(deps): …` with the versions, `fix: …` with the migration
+   (see [core migrations](#migrations-in-the-template-core-migrations)).
+2. Then fleet-wide, with the versions and the migration from step 1:
    ```bash
-   ./fleet run -m "chore(deps): Payload 3.90.2 + migratie" -- '
+   ./fleet run -m "chore(deps): Payload 3.90.2 + migration" -- '
      npm i --save-exact payload@3.90.2 @payloadcms/db-postgres@3.90.2 @payloadcms/next@3.90.2 \
        @payloadcms/plugin-mcp@3.90.2 @payloadcms/richtext-lexical@3.90.2 @payloadcms/ui@3.90.2 \
        @payloadcms/storage-s3@3.90.2 &&
@@ -119,113 +119,113 @@ PR bij wijziging (ook op een `fleet/*`-branch, dus automatisch gemerged bij groe
    '
    ```
 
-`$FLEET_TEMPLATE` is een verse checkout van de template, `$FLEET_SITE` de sitenaam;
-`scripts/migrations-index.mjs` bouwt `src/migrations/index.ts` opnieuw uit de map. Hetzelfde
-recept voor een kritieke CVE die niet op Dependabot kan wachten:
+`$FLEET_TEMPLATE` is a fresh checkout of the template, `$FLEET_SITE` the site name;
+`scripts/migrations-index.mjs` rebuilds `src/migrations/index.ts` from the folder. The same
+recipe works for a critical CVE that can't wait for Dependabot:
 `./fleet run -m "fix(deps): next 16.4.1 (CVE-…)" -- 'npm i --save-exact next@16.4.1'`.
 
-### Migraties in de template (core-migraties)
+### Migrations in the template (core migrations)
 
-Alles in `src/migrations/` van de template landt via `fleet sync` (of een `fleet run`) op
-**elke** klant-site en draait daar bij de deploy. Een template-migratie moet dus op élke
-site-database werken. Regels:
+Everything in the template's `src/migrations/` lands on **every** client site via `fleet sync`
+(or a `fleet run`) and runs there on deploy. So a template migration must work on every
+site database. Rules:
 
-- **Alleen core-tabellen** (`users`, `media`, `payload_*`). Nooit `home` of andere
-  content-globals — die verschillen per site; een `ALTER TABLE "home"` breekt de deploy.
-  Gegenereerde migratie dus met de hand inkorten.
-- **Idempotent**: `ADD COLUMN IF NOT EXISTS`, `DROP COLUMN IF EXISTS`, enz.
-- **Wél de `.json`-snapshot meecommitten.** `migrate:create` diff't tegen de nieuwste `.json`
-  in de map. Zonder actuele snapshot in de template genereert een nieuwe site bij zijn eerste
-  `migrate:create` alle core-migraties sinds de vorige snapshot opnieuw. `fleet sync` neemt
-  `.json`-bestanden uit `src/migrations/` nooit over (een template-snapshot kent de eigen globals
-  van een site niet), dus voor bestaande sites is dit veilig. Zie Bureauvdo/fleet, README.
+- **Core tables only** (`users`, `media`, `payload_*`). Never `home` or other
+  content globals — those differ per site; an `ALTER TABLE "home"` breaks the deploy.
+  So trim the generated migration by hand.
+- **Idempotent**: `ADD COLUMN IF NOT EXISTS`, `DROP COLUMN IF EXISTS`, etc.
+- **Do commit the `.json` snapshot.** `migrate:create` diffs against the newest `.json`
+  in the folder. Without an up-to-date snapshot in the template, a new site regenerates all
+  core migrations since the previous snapshot on its first `migrate:create`. `fleet sync` never
+  carries over `.json` files from `src/migrations/` (a template snapshot doesn't know a site's
+  own globals), so this is safe for existing sites. See Bureauvdo/fleet, README.
 
-**Gevolg per site (eenmalig na zo'n update):** de volgende `npm run migrate:create` neemt de
-core-wijziging nog een keer op (de snapshot kende 'm niet). Maak die regels in de gegenereerde
-migratie idempotent (`IF NOT EXISTS`) — daarna is de snapshot weer bij. Conflict in
-`src/migrations/index.ts`? `node scripts/migrations-index.mjs src/migrations` bouwt 'm opnieuw.
+**Effect per site (once, after such an update):** the next `npm run migrate:create` picks up the
+core change again (the snapshot didn't know it). Make those lines in the generated
+migration idempotent (`IF NOT EXISTS`) — after that the snapshot is caught up again. Conflict in
+`src/migrations/index.ts`? `node scripts/migrations-index.mjs src/migrations` rebuilds it.
 
-## CI wijzigen: één plek voor alle sites
+## Changing CI: one place for all sites
 
-De CI staat niet per site maar centraal in de template: `.github/workflows/payload-ci.yml`
-(een herbruikbare workflow). De `ci.yml` van elke site is een dunne aanroep van
-`Bureauvdo/payload-railway/.github/workflows/payload-ci.yml@ci-v1`. Een CI-wijziging is dus geen
+CI doesn't live per site but centrally in the template: `.github/workflows/payload-ci.yml`
+(a reusable workflow). Each site's `ci.yml` is a thin call to
+`Bureauvdo/payload-railway/.github/workflows/payload-ci.yml@ci-v1`. So a CI change is not a
 PR per site:
 
-1. PR in de template die `payload-ci.yml` wijzigt. `payload-ci-test.yml` draait de nieuwe versie
-   in die PR (zonder automerge); `ci.yml` draait nog de huidige van `ci-v1`.
-2. Mergen naar `main` (squash).
-3. Release: branch `ci-v1` bijwerken, dan geldt het bij de volgende run op elke site:
+1. PR in the template that changes `payload-ci.yml`. `payload-ci-test.yml` runs the new version
+   in that PR (without automerge); `ci.yml` still runs the current one from `ci-v1`.
+2. Merge to `main` (squash).
+3. Release: update the `ci-v1` branch, then it applies on the next run on every site:
    ```bash
    git fetch origin && git checkout ci-v1 && git merge origin/main && git push origin ci-v1
    ```
-   Eerst één site laten draaien (bv. bvdo-dev: Actions → CI → Run workflow) is verstandig.
+   Running one site first (e.g. bvdo-dev: Actions → CI → Run workflow) is wise.
 
-Een wijziging die sites kan breken (een nieuwe verplichte stap, een andere Node-versie) krijgt
-een nieuwe branch `ci-v2`; sites stappen dan over via `fleet sync` van een nieuwe `ci.yml`.
-`payload-ci.yml` en `payload-ci-test.yml` horen alleen in de template; `fleet sync` zet ze niet
-op een site.
+A change that can break sites (a new required step, a different Node version) gets
+a new branch `ci-v2`; sites then switch over via `fleet sync` of a new `ci.yml`.
+`payload-ci.yml` and `payload-ci-test.yml` belong only in the template; `fleet sync` doesn't put them
+on a site.
 
-## ⚠️ NOOIT doen bij een klant-site
+## ⚠️ NEVER do this on a client site
 
-Deze twee hebben in de praktijk al bijna data + code gekost:
+These two have already nearly cost data + code in practice:
 
-- **Nooit `git reset --hard template/main`** (of `origin/main` van de template) in een
-  klant-site. `reset --hard` gooit ál het site-specifieke werk weg en vervangt het door de
-  kale template. Gebruik altijd `fleet sync` of een losse `cherry-pick`. `reset --hard` is
-  alleen veilig in een lege, verse kopie.
-- **Nooit `y` drukken op de "You're about to delete … table / DATA LOSS WARNING"-prompt**
-  bij `npm run dev`. Die verschijnt als de **code niet meer bij de database past** (meestal
-  omdat de code is teruggezet/veranderd terwijl de database nog de oude content heeft).
-  Druk `N`, herstel de bijpassende code (`git reflog` → `git reset --hard <jouw-commit>`),
-  en start opnieuw. `y` verwijdert onherstelbaar alle content uit die tabellen.
+- **Never `git reset --hard template/main`** (or the template's `origin/main`) in a
+  client site. `reset --hard` throws away all site-specific work and replaces it with the
+  bare template. Always use `fleet sync` or a single `cherry-pick`. `reset --hard` is
+  only safe in an empty, fresh copy.
+- **Never press `y` at the "You're about to delete … table / DATA LOSS WARNING" prompt**
+  during `npm run dev`. It appears when the **code no longer matches the database** (usually
+  because the code was reverted/changed while the database still has the old content).
+  Press `N`, restore the matching code (`git reflog` → `git reset --hard <your-commit>`),
+  and start again. `y` irreversibly deletes all content from those tables.
 
-## Versiebeheer
+## Versioning
 
-Geen tags of versienummers; de template-commit is de versie.
+No tags or version numbers; the template commit is the version.
 
-- **`.template-sha`** in elke site-repo = de laatste template-commit die de site heeft.
-  `fleet sync` zet 'm bij; na handmatig cherry-picken zet je 'm zelf door.
-- **[`sites.json`](https://github.com/Bureauvdo/fleet/blob/main/sites.json)** in fleet = het
-  register: repo, URL, Railway-id's en `templateBase` (de template-commit waarvan de site is
-  gemaakt, het startpunt zolang `.template-sha` er nog niet is).
-- **`./fleet status`** toont per site de Payload-/Next-versie, CI, open Dependabot-PR's en
-  hoeveel template-commits de site achterloopt. Draait elke maandag en meldt rood in Teams.
+- **`.template-sha`** in each site repo = the last template commit the site has.
+  `fleet sync` updates it; after manual cherry-picking you move it forward yourself.
+- **[`sites.json`](https://github.com/Bureauvdo/fleet/blob/main/sites.json)** in fleet = the
+  registry: repo, URL, Railway IDs and `templateBase` (the template commit the site was
+  created from, the starting point as long as `.template-sha` doesn't exist yet).
+- **`./fleet status`** shows per site the Payload/Next version, CI, open Dependabot PRs and
+  how many template commits the site is behind. Runs every Monday and reports red in Teams.
 
-## Productie-checklist (cruciaal bij meerdere sites)
+## Production checklist (crucial with multiple sites)
 
-Deze dingen MOETEN per site kloppen — ze zijn geen onderdeel van de template zelf omdat ze
-per deployment verschillen:
+These things MUST be right per site — they aren't part of the template itself because they
+differ per deployment:
 
-Het volledige stappenplan staat in [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md) en
-[NEW-SITE.md](NEW-SITE.md). In het kort, per site:
+The full step-by-step plan is in [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md) and
+[NEW-SITE.md](NEW-SITE.md). In short, per site:
 
-- [ ] **Geregistreerd in `sites.json`** van Bureauvdo/fleet. Anders krijgt de site geen
-      template-updates en staat hij niet in de wekelijkse status.
-- [ ] **Eigen Railway-project per site.** Deel nooit database, Bucket of secret tussen klanten.
-- [ ] **Unieke `PAYLOAD_SECRET` per site.** De template genereert 'm automatisch bij een
-      deploy (`${{secret(48)}}`); lokaal regelt `npm run setup` dit.
-- [ ] **Database = de Railway Postgres-service** (`DATABASE_URI = ${{Postgres.DATABASE_URL}}`).
-      Eigen Postgres per site.
-- [ ] **Media = de Railway Bucket** (S3), gekoppeld via de `S3_*`-vars. Uploads in de admin
-      blijven zo bewaard en gedeeld tussen dev/prod.
-- [ ] **Schema via migrations in productie** (geen dev-push). `npm run migrate:create`
-      lokaal, committen; het start-commando draait `payload migrate` bij elke deploy.
-- [ ] **Start-commando en healthcheck op `/`** (600 s) in `.railway/railway.ts` én toegepast
-      (`railway config plan` zegt "up to date"), zodat een
-      mislukte migratie de draaiende versie niet vervangt. Zie [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md#start-commando-en-healthcheck).
-- [ ] **Admin-wachtwoord gewijzigd** na de eerste login (niet het `.env`-default laten staan).
-- [ ] **Backups** van de Postgres-database én de Bucket, per site (Railway biedt DB-backups).
-- [ ] **Node-versie** volgens `.nvmrc` (`nvm use`).
-- [ ] **Bij livegang: `SITE_URL`** op production plus redirects van de oude site. Zonder
-      `SITE_URL` staat de hele site op noindex. Zie [SEO.md](SEO.md).
-- [ ] **Bij livegang: e-mailprovider** gekozen (SMTP of Microsoft 365), de keuze vastgelegd
-      in `CLAUDE.site.md` en een testmail verstuurd via het live domein. Zie [EMAIL.md](EMAIL.md).
+- [ ] **Registered in `sites.json`** of Bureauvdo/fleet. Otherwise the site gets no
+      template updates and isn't in the weekly status.
+- [ ] **Own Railway project per site.** Never share a database, Bucket or secret between clients.
+- [ ] **Unique `PAYLOAD_SECRET` per site.** The template generates it automatically on a
+      deploy (`${{secret(48)}}`); locally `npm run setup` takes care of it.
+- [ ] **Database = the Railway Postgres service** (`DATABASE_URI = ${{Postgres.DATABASE_URL}}`).
+      Own Postgres per site.
+- [ ] **Media = the Railway Bucket** (S3), connected via the `S3_*` vars. Uploads in the admin
+      are kept this way and shared between dev/prod.
+- [ ] **Schema via migrations in production** (no dev push). `npm run migrate:create`
+      locally, commit; the start command runs `payload migrate` on every deploy.
+- [ ] **Start command and healthcheck on `/`** (600 s) in `.railway/railway.ts` and applied
+      (`railway config plan` says "up to date"), so that a
+      failed migration doesn't replace the running version. See [DEPLOY-RAILWAY.md](DEPLOY-RAILWAY.md#start-command-and-healthcheck).
+- [ ] **Admin password changed** after the first login (don't leave the `.env` default).
+- [ ] **Backups** of the Postgres database and the Bucket, per site (Railway offers DB backups).
+- [ ] **Node version** per `.nvmrc` (`nvm use`).
+- [ ] **At go-live: `SITE_URL`** on production plus redirects from the old site. Without
+      `SITE_URL` the whole site is noindex. See [SEO.md](SEO.md).
+- [ ] **At go-live: email provider** chosen (SMTP or Microsoft 365), the choice recorded
+      in `CLAUDE.site.md` and a test mail sent via the live domain. See [EMAIL.md](EMAIL.md).
 
-## Toekomst: core als npm-package
+## Future: core as an npm package
 
-Loopt `fleet sync` bij veel sites steeds op conflicten, dan is de volgende stap: de core
-(`src/content/index.tsx`, gedeelde config, scripts) verhuizen naar een privé npm-package
-(bv. `@web-bvdo/payload-core`). Sites doen dan `npm update @web-bvdo/payload-core` i.p.v.
-cherry-picken. Meer opzetwerk, maar veel schonere updates op schaal. Doen wanneer het aantal
-sites (of de conflict-pijn) dat rechtvaardigt — nu nog niet nodig.
+If `fleet sync` keeps running into conflicts on many sites, the next step is: move the core
+(`src/content/index.tsx`, shared config, scripts) into a private npm package
+(e.g. `@web-bvdo/payload-core`). Sites then do `npm update @web-bvdo/payload-core` instead of
+cherry-picking. More setup work, but much cleaner updates at scale. Do it when the number of
+sites (or the conflict pain) justifies it — not needed yet.

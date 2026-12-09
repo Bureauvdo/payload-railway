@@ -1,57 +1,57 @@
-# Troubleshooting (deploy & lokaal)
+# Troubleshooting (deploy & local)
 
-Concrete problemen die we zijn tegengekomen, met de fix.
+Concrete problems we have run into, with the fix.
 
-## Build faalt: `Module not found: @payloadcms/storage-*/client`
+## Build fails: `Module not found: @payloadcms/storage-*/client`
 
-De gegenereerde admin-importmap (`src/app/(payload)/admin/importMap.js`) verwijst nog naar
-een plugin die je hebt verwijderd of gewisseld.
+The generated admin import map (`src/app/(payload)/admin/importMap.js`) still refers to
+a plugin you removed or swapped.
 
-**Fix:** `npm run generate:importmap`, commit, push. Draai dit **altijd na het toevoegen,
-verwijderen of wisselen van een plugin** (storage-adapter, UI-plugin) — anders breekt
-`next build` op een ontbrekende module.
+**Fix:** `npm run generate:importmap`, commit, push. **Always run this after adding,
+removing or swapping a plugin** (storage adapter, UI plugin) — otherwise
+`next build` breaks on a missing module.
 
-## Deploy hangt op *"you've run Payload in dev mode … data loss? (y/N)"*
+## Deploy hangs on *"you've run Payload in dev mode … data loss? (y/N)"*
 
-Dit hoort met `push: false` (sinds die instelling in `payload.config.ts`) **niet meer voor
-te komen** — er wordt nergens nog dev-gepusht. Kom je het toch tegen, dan is het een
-**legacy** database die ooit met de oude push-modus is aangemaakt: `payload migrate` ziet
-dat het schema via dev-push ontstond en vraagt interactief om bevestiging — in een container
-kan niemand dat, dus de deploy blijft hangen.
+With `push: false` (since that setting in `payload.config.ts`) this **should no longer
+happen** — nothing dev-pushes anymore. If you still run into it, it is a
+**legacy** database that was once created with the old push mode: `payload migrate` sees
+that the schema came from a dev push and asks for interactive confirmation — in a container
+nobody can answer, so the deploy hangs.
 
-**Fix (staging/wegwerp-data):**
-1. Leeg de database:
+**Fix (staging/throwaway data):**
+1. Empty the database:
    ```bash
    psql "<DATABASE_PUBLIC_URL>" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
    ```
-2. Redeploy → `payload migrate` bouwt het schema clean op uit de migraties (geen prompt op
-   een lege DB).
+2. Redeploy → `payload migrate` builds the schema cleanly from the migrations (no prompt on
+   an empty DB).
 
-**Voorkomen:** schema-wijzigingen lopen overal via migraties (`push: false`) — genereer voor
-elke veld-wijziging een migratie. Zie [DEVELOPING.md](DEVELOPING.md).
+**Prevention:** schema changes go through migrations everywhere (`push: false`) — generate
+a migration for every field change. See [DEVELOPING.md](DEVELOPING.md).
 
 ## Runtime: `relation "..." does not exist`
 
-Er is geen migratie, dus `payload migrate` maakte geen schema aan → de tabel bestaat niet.
+There is no migration, so `payload migrate` created no schema → the table does not exist.
 
-**Fix:** `npm run migrate:create` (tegen je lokale Postgres) → commit → redeploy. De
-template hoort al een initiële migratie te bevatten; genereer een nieuwe na elke
-content-veld-wijziging.
+**Fix:** `npm run migrate:create` (against your local Postgres) → commit → redeploy. The
+template should already contain an initial migration; generate a new one after every
+content field change.
 
-## Auto-deploy triggert niet / Settings toont "GitHub Repo not found"
+## Auto-deploy does not trigger / Settings shows "GitHub Repo not found"
 
-De Railway GitHub-app heeft geen (doorlopende) toegang tot de repo of de org.
+The Railway GitHub app has no (ongoing) access to the repo or the org.
 
-**Fix:** geef de app toegang bij het koppelen van de repo (Settings → Source). Een deploy
-handmatig triggeren kan via **Settings → Check for updates → Update**, of via het
-deployment-menu → **Redeploy**.
+**Fix:** give the app access when connecting the repo (Settings → Source). You can trigger a deploy
+manually via **Settings → Check for updates → Update**, or via the
+deployment menu → **Redeploy**.
 
-## `git push` geweigerd / verkeerde inhoud na een rename of kopie
+## `git push` rejected / wrong content after a rename or copy
 
-Heb je meerdere lokale mappen die naar dezelfde repo wijzen (bv. na het hernoemen van een
-repo of een `Use this template`-kopie), dan kan een **oude map nog de oude historie**
-bevatten. Push daar niet vanuit — dat zet de repo terug.
+If you have several local folders pointing at the same repo (e.g. after renaming a
+repo or a `Use this template` copy), an **old folder may still contain the old history**.
+Do not push from it — that rolls the repo back.
 
-**Fix:** clone vers (`git clone <url>`) en werk daarin. Een `merge` tussen een
-template-kopie en de template werkt niet (*unrelated histories*); gebruik cherry-pick of de
-sync-methode uit [MAINTAINING.md](MAINTAINING.md).
+**Fix:** make a fresh clone (`git clone <url>`) and work in that. A `merge` between a
+template copy and the template does not work (*unrelated histories*); use cherry-pick or the
+sync method from [MAINTAINING.md](MAINTAINING.md).
