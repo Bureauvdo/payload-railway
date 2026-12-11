@@ -46,3 +46,18 @@ test('JSON-LD: niets zonder naam, Organization zonder adres, LocalBusiness met a
   assert.equal(lb.openingHoursSpecification[0].dayOfWeek[1], 'Friday')
   assert.equal('sameAs' in lb, false)
 })
+
+test('JSON-LD: eigen bedrijfstype en coördinaten', () => {
+  const lb = organizationJsonLd(
+    {
+      name: 'K',
+      businessType: 'HomeAndConstructionBusiness',
+      geo: { latitude: 51.5, longitude: 3.6 },
+      address: { street: 'Straat 1', city: 'Plaats' },
+    },
+    'https://k.nl',
+  )
+  assert.equal(lb['@type'], 'HomeAndConstructionBusiness')
+  assert.deepEqual(lb.geo, { '@type': 'GeoCoordinates', latitude: 51.5, longitude: 3.6 })
+  assert.equal(organizationJsonLd({ name: 'K', geo: { latitude: 51.5 } }, 'https://k.nl').geo, undefined)
+})

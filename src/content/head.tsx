@@ -1,4 +1,4 @@
-import { draftMode } from 'next/headers'
+import { draftMode, headers } from 'next/headers'
 import React from 'react'
 
 import { RefreshOnSave } from '@/components/admin/preview/RefreshOnSave'
@@ -6,6 +6,7 @@ import { RefreshOnSave } from '@/components/admin/preview/RefreshOnSave'
 import { OrganizationJsonLd } from './company'
 import { isLiveHost, Usercentrics } from './consent'
 import { getContent } from './index'
+import { siteUrl } from './seo'
 import { Tracking } from './tracking'
 
 // Google Consent Mode v2: alles `denied` tot Usercentrics de keuze van de bezoeker pusht
@@ -26,6 +27,13 @@ const inject = (html: string, where: 'head' | 'body') => {
   return where === 'head' ? add : `document.addEventListener('DOMContentLoaded',function(){${add}})`
 }
 
+// og:url = het schone pad op het live domein, net als de canonical (geen query: UTM's en
+// klik-ID's tellen niet). Het pad komt van de proxy (x-path).
+async function OgUrl() {
+  const path = (await headers()).get('x-path')
+  return path ? <meta property="og:url" content={new URL(path, siteUrl).href} /> : null
+}
+
 // Vaste plek voor alles in <head> dat van de template komt. De frontend-layout is
 // site-specifiek; daar staat alleen <head><SiteHead /></head>. Nieuwe head-code komt hier,
 // nooit direct in de layout, zodat ze zonder conflict via `fleet sync` bij elke site landt.
@@ -40,6 +48,15 @@ const inject = (html: string, where: 'head' | 'body') => {
 //   6. <Tracking />: page_view per route en UTM's/klik-ID's bewaren (9.9, 9.13)
 // Zie docs/SEO.md.
 export async function SiteHead() {
+  return (
+    <>
+      <OgUrl />
+      <SiteHeadInner />
+    </>
+  )
+}
+
+async function SiteHeadInner() {
   // Voorbeeld (draft mode): live preview ververst bij elke autosave; geen tracking, zodat
   // het bekijken van concepten de cijfers niet vervuilt.
   if ((await draftMode()).isEnabled) {

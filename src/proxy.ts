@@ -30,12 +30,25 @@ function load() {
   return loading
 }
 
+const RESERVED = /^\/(admin|api|next)(\/|$)/
+
 export async function proxy(req: NextRequest) {
+  const { pathname, search } = req.nextUrl
+  // Slash aan het eind: Next stuurt die niet meer zelf door (skipTrailingSlashRedirect), zodat
+  // een oude URL als /oud/pagina/ in één stap naar zijn doel gaat i.p.v. eerst naar /oud/pagina.
+  const slash = pathname.length > 1 && pathname.endsWith('/')
+  const strip = () => NextResponse.redirect(new URL(pathname.replace(/\/+$/, '') + search, req.url), 308)
+  if (RESERVED.test(pathname)) return slash ? strip() : NextResponse.next()
+  // Het pad voor og:url (<SiteHead />): de pagina zelf kent zijn URL niet.
+  const headers = new Headers(req.headers)
+  headers.set('x-path', pathname)
+  const pass = () => NextResponse.next({ request: { headers } })
+
   if (!loadedAt) await load()
   else if (Date.now() - loadedAt > TTL) void load()
 
-  const hit = match(req.nextUrl.pathname, req.nextUrl.search)
-  if (!hit) return NextResponse.next()
+  const hit = match(pathname, search)
+  if (!hit) return slash ? strip() : pass()
   if (hit.status === 410) {
     return new NextResponse(
       '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Pagina verwijderd</title>' +
@@ -46,8 +59,9 @@ export async function proxy(req: NextRequest) {
   return NextResponse.redirect(new URL(hit.location!, req.url), hit.status)
 }
 
-// Alleen frontend-pagina's: niet /admin, /api, /_next, /next/… en geen bestanden met een extensie,
-// behalve oude pagina-URL's (.html, .htm, .php, .asp, .aspx) die je wilt kunnen doorsturen.
+// Alles behalve Next-intern (/_next). Ook bestanden met een extensie: oude bestands-URL's
+// (/files/brochure.pdf, /wp-content/…jpg) moeten door te sturen zijn. Zonder regel kost dat
+// alleen een opzoeking in het geheugen.
 export const config = {
-  matcher: ['/((?!(?:admin|api|_next|next)(?:/|$))(?!.*\\.(?!(?:html?|php|aspx?)$)[^/]+$).*)'],
+  matcher: ['/((?!_next/).*)'],
 }

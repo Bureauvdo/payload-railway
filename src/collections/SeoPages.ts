@@ -2,6 +2,7 @@ import { createBreadcrumbsField, createParentField } from '@payloadcms/plugin-ne
 import type { CollectionConfig, Condition, FieldHook, PayloadRequest } from 'payload'
 
 import { seoPageEditor } from '../content/editor'
+import { indexNowCollection } from '../content/indexnow'
 import { previewLinkField } from '../content/preview'
 import { seoTab } from '../content/seo'
 import { countH1, online } from '../content/seo-pages'
@@ -65,7 +66,8 @@ export const SeoPages: CollectionConfig = {
       stampUpdatedBy,
     ],
     // Ander pad na publiceren → automatisch een 301 van oud naar nieuw (eis 4.4).
-    afterChange: [redirectOnPathChange],
+    // en de nieuwe URL melden aan Bing (IndexNow).
+    afterChange: [redirectOnPathChange, indexNowCollection],
   },
   fields: [
     {

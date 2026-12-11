@@ -5,6 +5,7 @@ import * as migration_20261015_091114_content_history from './20261015_091114_co
 import * as migration_20261030_123101_media_objectkey from './20261030_123101_media_objectkey';
 import * as migration_20261201_091903_seo_marketing from './20261201_091903_seo_marketing';
 import * as migration_20261211_084011_content_seo_tab from './20261211_084011_content_seo_tab';
+import * as migration_20261211_092630_company_type_geo from './20261211_092630_company_type_geo';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261211_084011_content_seo_tab.up,
     down: migration_20261211_084011_content_seo_tab.down,
-    name: '20261211_084011_content_seo_tab'
+    name: '20261211_084011_content_seo_tab',
+  },
+  {
+    up: migration_20261211_092630_company_type_geo.up,
+    down: migration_20261211_092630_company_type_geo.down,
+    name: '20261211_092630_company_type_geo'
   },
 ];
