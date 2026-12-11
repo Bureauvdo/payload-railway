@@ -6,6 +6,9 @@ import { getContent } from '@/content'
 // 404-pagina (SEO-eis 6.4): kop, tekst en populaire links uit admin → Instellingen →
 // 404-pagina. Next geeft een echte 404-status en zet er noindex op. Toont bij notFound()
 // in een (frontend)-route. Geen zoekveld: de site heeft geen zoekfunctie.
+// Eigen title: kapotte URL's zijn zo in Analytics te herkennen. De layout zet de merknaam erachter.
+export const metadata = { title: 'Pagina niet gevonden' }
+
 export default async function NotFound() {
   const { notFound: nf } = await getContent('settings')
 

@@ -15,6 +15,10 @@ What the template handles, and what you need to do per site.
 | **Cookie banner (Usercentrics)** only on the real domain, when `USERCENTRICS_ID` is set | `src/content/consent.tsx`, via `<SiteHead />` (`src/content/head.tsx`) |
 | **Google Tag Manager + Consent Mode v2** (default `denied`) only on the real domain, when `GTM_ID` is set | `src/content/head.tsx` (`<SiteHead />`) |
 | Consent facade for embeds (Calendly, YouTube, maps): only loads with consent for that service | `src/content/ConsentEmbed.tsx` |
+| `og:url` on every page: the clean path on the real domain, like the canonical | `src/content/head.tsx` (path from `src/proxy.ts`) |
+| Organization/LocalBusiness JSON-LD from *Bedrijfsgegevens*: business type (e.g. `HomeAndConstructionBusiness`), description, coordinates (`geo`), socials (`sameAs`) | `src/globals/Company.ts` |
+| **IndexNow**: on publishing a page (global or SEO page) the URL is reported to Bing. Only on production (`SITE_URL`), no setup: the key follows from `PAYLOAD_SECRET` and is served at `/next/indexnow` | `src/content/indexnow.ts` |
+| 404 page with its own title (*Pagina niet gevonden*), so broken URLs stand out in Analytics | `src/app/(frontend)/not-found.tsx` |
 
 ## Per site
 
@@ -62,8 +66,11 @@ What the template handles, and what you need to do per site.
 
 **Developer:** `src/proxy.ts` handles the redirects. It fetches the table about once a minute via
 `/next/redirects` (no database query per request); if that fails, the site simply works
-without them. The proxy skips `/admin`, `/api`, `/_next`, `/next/` and files (old
-`.html`/`.php`/`.asp(x)` URLs are not skipped). `redirects.json` remains for redirects that belong in code
+without them. The proxy sees every URL except `/_next`, files
+included, so old file URLs (`/files/brochure.pdf`) can be redirected too; `/admin`, `/api` and `/next/`
+pass straight through. A trailing slash is handled there as well (`skipTrailingSlashRedirect` in
+`next.config.ts`): an old URL like `/old/page/` goes to its target in one 301, other URLs with a
+trailing slash get a 308 to the URL without it. `redirects.json` remains for redirects that belong in code
 (e.g. when renaming a route folder); those take precedence over the admin redirects. Pages that return a
 404 log it with `logNotFound(path)` from `src/content/not-found-log.ts`.
 

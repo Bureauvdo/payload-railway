@@ -19,6 +19,7 @@ import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
 import { globalPath, livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
 import { SITE_URL, seoFields } from './content/seo'
+import { indexNowGlobal } from './content/indexnow'
 import { pagePath } from './content/seo-pages'
 import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
 import { migrations } from './migrations'
@@ -105,6 +106,7 @@ const withDrafts = (g: GlobalConfig): GlobalConfig => {
       ...g.hooks,
       beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
       beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
+      afterChange: [...(g.hooks?.afterChange ?? []), indexNowGlobal],
     },
   }
 }

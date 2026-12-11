@@ -1204,6 +1204,22 @@ export interface Company {
   id: number;
   name?: string | null;
   /**
+   * Zo specifiek mogelijk. Leeg = LocalBusiness (met adres) of Organization.
+   */
+  businessType?:
+    | (
+        | 'HomeAndConstructionBusiness'
+        | 'GeneralContractor'
+        | 'Store'
+        | 'ProfessionalService'
+        | 'Restaurant'
+        | 'MedicalBusiness'
+        | 'AutomotiveBusiness'
+        | 'LegalService'
+        | 'FinancialService'
+      )
+    | null;
+  /**
    * Eén of twee zinnen: wat doet het bedrijf, voor wie. Voor Google en AI (llms.txt).
    */
   description?: string | null;
@@ -1216,6 +1232,13 @@ export interface Company {
     postalCode?: string | null;
     city?: string | null;
     country?: string | null;
+  };
+  /**
+   * Optioneel. In Google Maps: rechtsklik op de plek → de getallen kopiëren.
+   */
+  geo?: {
+    latitude?: number | null;
+    longitude?: number | null;
   };
   phone?: string | null;
   email?: string | null;
@@ -1314,6 +1337,7 @@ export interface SettingsSelect<T extends boolean = true> {
  */
 export interface CompanySelect<T extends boolean = true> {
   name?: T;
+  businessType?: T;
   description?: T;
   logo?: T;
   address?:
@@ -1323,6 +1347,12 @@ export interface CompanySelect<T extends boolean = true> {
         postalCode?: T;
         city?: T;
         country?: T;
+      };
+  geo?:
+    | T
+    | {
+        latitude?: T;
+        longitude?: T;
       };
   phone?: T;
   email?: T;

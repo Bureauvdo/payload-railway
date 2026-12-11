@@ -16,6 +16,8 @@ if (siteUrl && !siteUrl.startsWith('https://')) {
 const siteHost = siteUrl ? new URL(siteUrl).host : undefined
 
 const nextConfig: NextConfig = {
+  // De proxy (src/proxy.ts) haalt de slash aan het eind weg, na de redirects uit de admin.
+  skipTrailingSlashRedirect: true,
   images: {
     localPatterns: [
       // uploaded media (served through Payload)

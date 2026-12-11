@@ -27,6 +27,24 @@ export const Company: GlobalConfig = {
   fields: [
     { name: 'name', type: 'text', label: 'Bedrijfsnaam' },
     {
+      name: 'businessType',
+      type: 'select',
+      label: 'Soort bedrijf (voor Google)',
+      admin: { description: 'Zo specifiek mogelijk. Leeg = LocalBusiness (met adres) of Organization.' },
+      // ponytail: korte lijst; meer typen op https://schema.org/LocalBusiness, voeg toe als een site er een nodig heeft
+      options: [
+        'HomeAndConstructionBusiness',
+        'GeneralContractor',
+        'Store',
+        'ProfessionalService',
+        'Restaurant',
+        'MedicalBusiness',
+        'AutomotiveBusiness',
+        'LegalService',
+        'FinancialService',
+      ].map((v) => ({ value: v, label: v })),
+    },
+    {
       name: 'description',
       type: 'textarea',
       label: 'Korte omschrijving',
@@ -42,6 +60,16 @@ export const Company: GlobalConfig = {
         { name: 'postalCode', type: 'text', label: 'Postcode' },
         { name: 'city', type: 'text', label: 'Plaats' },
         { name: 'country', type: 'text', label: 'Land (landcode)', defaultValue: 'NL' },
+      ],
+    },
+    {
+      name: 'geo',
+      type: 'group',
+      label: 'Coördinaten',
+      admin: { description: 'Optioneel. In Google Maps: rechtsklik op de plek → de getallen kopiëren.' },
+      fields: [
+        { name: 'latitude', type: 'number', label: 'Breedtegraad', admin: { step: 0.000001, width: '50%' } },
+        { name: 'longitude', type: 'number', label: 'Lengtegraad', admin: { step: 0.000001, width: '50%' } },
       ],
     },
     { name: 'phone', type: 'text', label: 'Telefoon', admin: { placeholder: '+31 20 123 4567' } },
@@ -93,7 +121,7 @@ export function organizationJsonLd(c: Partial<CompanyData>, base: string) {
 
   return clean({
     '@context': 'https://schema.org',
-    '@type': local ? 'LocalBusiness' : 'Organization',
+    '@type': c.businessType || (local ? 'LocalBusiness' : 'Organization'),
     '@id': `${base}/#organization`,
     name: c.name,
     description: c.description,
@@ -112,6 +140,10 @@ export function organizationJsonLd(c: Partial<CompanyData>, base: string) {
             addressLocality: a.city,
             addressCountry: a.country,
           })
+        : undefined,
+    geo:
+      c.geo?.latitude != null && c.geo?.longitude != null
+        ? { '@type': 'GeoCoordinates', latitude: c.geo.latitude, longitude: c.geo.longitude }
         : undefined,
     openingHoursSpecification: local
       ? c.openingHours?.map((h) => ({
