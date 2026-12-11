@@ -50,14 +50,17 @@ const liveOnly = 'Alleen actief op het live domein (SITE_URL), nooit op test of 
 
 // Een leeg veld valt terug op een env-var. Staat die op de server, toon dan de actieve waarde
 // (grijs in het veld en in de uitleg), anders lijkt het alsof er niets is ingesteld en vult
-// iemand hem dubbel of anders in. Gelezen bij het opstarten; de waarden zijn openbaar (HTML).
+// iemand hem dubbel of anders in. De waarden zijn openbaar (HTML). De uitleg is een functie:
+// zo leest hij de env-var pas bij het tonen en komt hij niet in payload-types.ts (dat moet
+// overal gelijk zijn, ook in CI zonder die env-vars).
 const fromEnv = (name: string, fallback: string) => {
-  const v = process.env[name]?.trim()
+  const v = () => process.env[name]?.trim()
   return {
-    placeholder: v || fallback,
-    note: v
-      ? `Nu actief via de server (env-var ${name}): ${v}. Iets invullen hier gaat daarvoor.`
-      : `Leeg = de env-var ${name} (nu niet ingesteld).`,
+    placeholder: v() || fallback,
+    note: (extra: string) => () =>
+      (v()
+        ? `Nu actief via de server (env-var ${name}): ${v()}. Iets invullen hier gaat daarvoor.`
+        : `Leeg = de env-var ${name} (nu niet ingesteld).`) + ` ${extra}`,
   }
 }
 const gtmEnv = fromEnv('GTM_ID', 'GTM-XXXXXXX')
@@ -82,7 +85,7 @@ export const Settings: GlobalConfig = {
               validate: matches(/^GTM-[A-Z0-9]+$/, 'Vul een ID in als GTM-XXXXXXX.'),
               admin: {
                 placeholder: gtmEnv.placeholder,
-                description: `${gtmEnv.note} GA4, Meta Pixel enz. zet je in GTM zelf.`,
+                description: gtmEnv.note('GA4, Meta Pixel enz. zet je in GTM zelf.'),
               },
             },
             {
@@ -92,7 +95,7 @@ export const Settings: GlobalConfig = {
               validate: matches(/^[A-Za-z0-9_-]+$/, 'Alleen letters, cijfers, - en _.'),
               admin: {
                 placeholder: ucEnv.placeholder,
-                description: `${ucEnv.note} Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).`,
+                description: ucEnv.note('Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).'),
               },
             },
           ],

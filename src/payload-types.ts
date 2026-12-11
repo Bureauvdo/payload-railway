@@ -1144,13 +1144,7 @@ export interface Home {
  */
 export interface Setting {
   id: number;
-  /**
-   * Leeg = de env-var GTM_ID (nu niet ingesteld). GA4, Meta Pixel enz. zet je in GTM zelf.
-   */
   gtmId?: string | null;
-  /**
-   * Leeg = de env-var USERCENTRICS_ID (nu niet ingesteld). Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).
-   */
   usercentricsId?: string | null;
   googleVerification?: string | null;
   metaVerification?: string | null;
