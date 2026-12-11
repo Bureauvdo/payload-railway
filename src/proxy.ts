@@ -32,11 +32,17 @@ function load() {
 
 const RESERVED = /^\/(admin|api|next)(\/|$)/
 
+// Site met trailingSlash: true in next.config.ts (URL's eindigen op /)? Dan laat de proxy de
+// slash aan het eind staan; /pad en /pad/ werken dan allebei, zonder redirect.
+// ponytail: leunt op Next' interne define __NEXT_TRAILING_SLASH (build/define-env); hernoemt
+// Next die, dan valt dit terug op slash weghalen. Dan een eigen env-var in next.config.ts zetten.
+const TRAILING = String(process.env.__NEXT_TRAILING_SLASH) === 'true'
+
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl
   // Slash aan het eind: Next stuurt die niet meer zelf door (skipTrailingSlashRedirect), zodat
   // een oude URL als /oud/pagina/ in één stap naar zijn doel gaat i.p.v. eerst naar /oud/pagina.
-  const slash = pathname.length > 1 && pathname.endsWith('/')
+  const slash = !TRAILING && pathname.length > 1 && pathname.endsWith('/')
   const strip = () => NextResponse.redirect(new URL(pathname.replace(/\/+$/, '') + search, req.url), 308)
   if (RESERVED.test(pathname)) return slash ? strip() : NextResponse.next()
   // Het pad voor og:url (<SiteHead />): de pagina zelf kent zijn URL niet.
