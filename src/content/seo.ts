@@ -129,8 +129,8 @@ const fields: Field[] = [
   },
 ]
 
-// Voor een content-groep (global): zet `seoFields` onderaan in `fields: [...]` en lees
-// ze in de route uit met seoMetadata(c.seo, …) en <SeoExtras seo={c.seo} />.
+// Elke content-groep (global) krijgt `seoFields` vanzelf (payload.config.ts). Lees ze in de
+// route uit met seoMetadata(c.seo, …) en <SeoExtras seo={c.seo} />.
 export const seoFields: Field = {
   name: 'seo',
   type: 'group',

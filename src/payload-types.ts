@@ -1078,6 +1078,61 @@ export interface Home {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Leeg laten = de standaardtekst uit de code.
+   */
+  seo?: {
+    /**
+     * Titel in Google. 50–60 tekens, belangrijkste zoekwoord vooraan; de merknaam plakt de site er zelf achter.
+     */
+    title?: string | null;
+    /**
+     * Tekst onder de titel in Google. 120–155 tekens, met een duidelijke reden om te klikken.
+     */
+    description?: string | null;
+    /**
+     * Het zoekwoord waarop deze pagina moet scoren. Zet het in de title, de H1 en de URL.
+     */
+    focusKeyword?: string | null;
+    /**
+     * Alleen invullen als een andere pagina het origineel is (bv. /diensten/seo of https://…). Leeg = deze pagina zelf.
+     */
+    canonical?: string | null;
+    /**
+     * De pagina verdwijnt ook uit de sitemap.
+     */
+    noindex?: boolean | null;
+    nofollow?: boolean | null;
+    excludeFromSitemap?: boolean | null;
+    /**
+     * Op LinkedIn, Facebook, WhatsApp. Leeg = de meta title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leeg = de meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * 1200 × 630 pixels. Leeg = de standaardafbeelding van de site.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Eén object of een lijst objecten met "@context": "https://schema.org". Test het resultaat in de Rich Results Test.
+     */
+    jsonLd?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    /**
+     * Alleen voor deze pagina, bv. een conversiecode op de bedankpagina. Komt alleen op het live domein. Kan het via Google Tag Manager, doe het dan daar.
+     */
+    pageCode?: string | null;
+  };
   updatedBy?: (number | null) | User;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -1089,13 +1144,7 @@ export interface Home {
  */
 export interface Setting {
   id: number;
-  /**
-   * Leeg = de env-var GTM_ID. GA4, Meta Pixel enz. zet je in GTM zelf.
-   */
   gtmId?: string | null;
-  /**
-   * Leeg = de env-var USERCENTRICS_ID. Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).
-   */
   usercentricsId?: string | null;
   googleVerification?: string | null;
   metaVerification?: string | null;
@@ -1204,6 +1253,22 @@ export interface HomeSelect<T extends boolean = true> {
   heroImage?: T;
   intro?: T;
   text2?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        focusKeyword?: T;
+        canonical?: T;
+        noindex?: T;
+        nofollow?: T;
+        excludeFromSitemap?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        image?: T;
+        jsonLd?: T;
+        pageCode?: T;
+      };
   updatedBy?: T;
   _status?: T;
   updatedAt?: T;

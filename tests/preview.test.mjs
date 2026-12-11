@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 process.env.PAYLOAD_SECRET = 'test-secret'
-const { isInternalPath, signPreview, verifyPreview } = await import('../src/content/preview.ts')
+const { globalPath, isInternalPath, pathOf, signPreview, verifyPreview } = await import('../src/content/preview.ts')
 
 test('getekende link: geldig, verlopen, ander pad, geknoeid token', () => {
   const now = Date.UTC(2026, 0, 1)
@@ -26,4 +26,15 @@ test('alleen interne paden (geen open redirect)', () => {
   for (const p of ['/', '/contact', '/diensten/seo?x=1']) assert.equal(isInternalPath(p), true, p)
   for (const p of ['//evil.com', '/\\evil.com', 'https://evil.com', 'contact', '/\t/evil.com', null])
     assert.equal(isInternalPath(p), false, String(p))
+})
+
+test('pad van een global: custom.path, anders /<slug>, home = /', () => {
+  assert.equal(globalPath({ slug: 'veranda-greenline' }), '/veranda-greenline')
+  assert.equal(globalPath({ slug: 'home' }), '/')
+  assert.equal(globalPath({ slug: 'news', custom: { path: '/nieuws' } }), '/nieuws')
+  assert.equal(globalPath({ slug: 'x', custom: { path: '//evil.com' } }), '/x')
+  // preview leest admin.custom.path (gezet door payload.config.ts), document-path wint
+  assert.equal(pathOf({ admin: { custom: { path: '/veranda-greenline' } } }), '/veranda-greenline')
+  assert.equal(pathOf({ custom: {} }), '/')
+  assert.equal(pathOf(undefined, { path: '/projecten/a' }), '/projecten/a')
 })

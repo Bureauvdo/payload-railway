@@ -4,7 +4,7 @@ import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
-import { buildConfig, type Access, type CollectionConfig, type GlobalConfig } from 'payload'
+import { buildConfig, type Access, type CollectionConfig, type Field, type GlobalConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -17,8 +17,8 @@ import { contentGlobals } from './content/globals'
 import { editor } from './content/editor'
 import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
-import { livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
-import { SITE_URL } from './content/seo'
+import { globalPath, livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
+import { SITE_URL, seoFields } from './content/seo'
 import { pagePath } from './content/seo-pages'
 import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
 import { migrations } from './migrations'
@@ -80,19 +80,34 @@ const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
 // Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
 // preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
 // versie; concepten alleen in draft mode (src/content/preview.ts). Zie docs/CONTENT.md.
-const withDrafts = (g: GlobalConfig): GlobalConfig => ({
-  versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
-  ...g,
-  // custom.path (URL van de pagina, voor sitemap en SEO) ook naar admin.custom: custom zelf
-  // komt niet in de admin, het Google-voorbeeld en de zoekwoord-check lezen hem daar.
-  admin: { ...g.admin, custom: { path: g.custom?.path, ...g.admin?.custom } },
-  fields: [...g.fields, previewLinkField, updatedByField],
-  hooks: {
-    ...g.hooks,
-    beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
-    beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
-  },
-})
+//
+// Content-globals (pagina's) krijgen daarnaast vanzelf de SEO-tab (seoFields, eis 4.1) en een
+// URL (globalPath: custom.path, anders /<slug>): een site kan ze niet meer vergeten.
+// Gedeelde inhoud zonder eigen pagina (bovenbalk, footer): `custom: { page: false }`. Die
+// houdt de seo-kolommen (zelfde schema op elke global, dus één generieke migratie), maar de
+// tab is verborgen en de preview toont de homepage.
+const hasSeo = (fields: Field[]) =>
+  fields.some(
+    (f) => ('name' in f && f.name === 'seo') || (f.type === 'tabs' && f.tabs.some((t) => 'name' in t && t.name === 'seo')),
+  )
+const withDrafts = (g: GlobalConfig): GlobalConfig => {
+  const page = contentGlobals.includes(g)
+  const shared = g.custom?.page === false
+  const seo = shared ? ({ ...seoFields, admin: { ...seoFields.admin, hidden: true } } as Field) : seoFields
+  return {
+    versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
+    ...g,
+    // URL van de pagina ook naar admin.custom: custom zelf komt niet in de admin; de preview,
+    // het Google-voorbeeld en de zoekwoord-check lezen hem daar.
+    admin: { ...g.admin, custom: { path: page && !shared ? globalPath(g) : g.custom?.path, ...g.admin?.custom } },
+    fields: [...g.fields, ...(page && !hasSeo(g.fields) ? [seo] : []), previewLinkField, updatedByField],
+    hooks: {
+      ...g.hooks,
+      beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+      beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
+    },
+  }
+}
 
 export default buildConfig({
   // Live domein vertrouwen (SITE_URL, alleen op production). Payload neemt de origin dan

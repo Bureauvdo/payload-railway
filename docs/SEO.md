@@ -28,9 +28,9 @@ What the template handles, and what you need to do per site.
      return seoMetadata(c.seo, { title: 'Contact', description: '…', path: '/contact' })
    }
    ```
-   Should the client or marketer be able to edit the title and description themselves? Then add
-   `seoFields` to the content group (the `npm run new:page` wizard already does this) and create a migration.
-   Without admin fields, pass `null`: `seoMetadata(null, { … })`.
+   Every content group gets the **SEO tab** (`seoFields`) automatically (`payload.config.ts`), so
+   the marketer can always edit title and description. The route must read it: pass `c.seo`, never
+   `null`, or the admin values are ignored. `null` is only for routes without a content group.
 3. **One `<h1>` per page** and `alt` text on every image.
 4. **Dynamic routes** (`[slug]`): add them to `extra` in `src/app/sitemap.ts`.
 

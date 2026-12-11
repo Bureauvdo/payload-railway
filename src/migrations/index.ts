@@ -4,6 +4,7 @@ import * as migration_20261015_071124_mcp_api_keys from './20261015_071124_mcp_a
 import * as migration_20261015_091114_content_history from './20261015_091114_content_history';
 import * as migration_20261030_123101_media_objectkey from './20261030_123101_media_objectkey';
 import * as migration_20261201_091903_seo_marketing from './20261201_091903_seo_marketing';
+import * as migration_20261211_084011_content_seo_tab from './20261211_084011_content_seo_tab';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261201_091903_seo_marketing.up,
     down: migration_20261201_091903_seo_marketing.down,
-    name: '20261201_091903_seo_marketing'
+    name: '20261201_091903_seo_marketing',
+  },
+  {
+    up: migration_20261211_084011_content_seo_tab.up,
+    down: migration_20261211_084011_content_seo_tab.down,
+    name: '20261211_084011_content_seo_tab'
   },
 ];
