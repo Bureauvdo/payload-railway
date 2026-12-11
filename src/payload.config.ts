@@ -83,19 +83,24 @@ const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
 //
 // Content-globals (pagina's) krijgen daarnaast vanzelf de SEO-tab (seoFields, eis 4.1) en een
 // URL (globalPath: custom.path, anders /<slug>): een site kan ze niet meer vergeten.
+// Gedeelde inhoud zonder eigen pagina (bovenbalk, footer): `custom: { page: false }`. Die
+// houdt de seo-kolommen (zelfde schema op elke global, dus één generieke migratie), maar de
+// tab is verborgen en de preview toont de homepage.
 const hasSeo = (fields: Field[]) =>
   fields.some(
     (f) => ('name' in f && f.name === 'seo') || (f.type === 'tabs' && f.tabs.some((t) => 'name' in t && t.name === 'seo')),
   )
 const withDrafts = (g: GlobalConfig): GlobalConfig => {
   const page = contentGlobals.includes(g)
+  const shared = g.custom?.page === false
+  const seo = shared ? ({ ...seoFields, admin: { ...seoFields.admin, hidden: true } } as Field) : seoFields
   return {
     versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
     ...g,
     // URL van de pagina ook naar admin.custom: custom zelf komt niet in de admin; de preview,
     // het Google-voorbeeld en de zoekwoord-check lezen hem daar.
-    admin: { ...g.admin, custom: { path: page ? globalPath(g) : g.custom?.path, ...g.admin?.custom } },
-    fields: [...g.fields, ...(page && !hasSeo(g.fields) ? [seoFields] : []), previewLinkField, updatedByField],
+    admin: { ...g.admin, custom: { path: page && !shared ? globalPath(g) : g.custom?.path, ...g.admin?.custom } },
+    fields: [...g.fields, ...(page && !hasSeo(g.fields) ? [seo] : []), previewLinkField, updatedByField],
     hooks: {
       ...g.hooks,
       beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],

@@ -37,7 +37,8 @@ Every global (content pages and core globals) works with drafts (`payload.config
 
 Which URL belongs to a global: `custom: { path: '/contact' }` on the global, otherwise `/<slug>`
 (`home` → `/`). Set `custom.path` anyway when the route folder differs from the slug; the sitemap
-only uses an explicit `custom.path` for noindex/exclude.
+only uses an explicit `custom.path` for noindex/exclude. A content group without its own page
+(shared top bar, footer texts): `custom: { page: false }` hides the SEO tab and previews the home page.
 
 How it works: the site always reads the published version. `/next/preview` (signed
 link or logged-in admin) turns on Next draft mode; `getContent()` then reads the latest
