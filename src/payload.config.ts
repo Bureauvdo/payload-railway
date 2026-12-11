@@ -87,9 +87,13 @@ const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
 // Gedeelde inhoud zonder eigen pagina (bovenbalk, footer): `custom: { page: false }`. Die
 // houdt de seo-kolommen (zelfde schema op elke global, dus één generieke migratie), maar de
 // tab is verborgen en de preview toont de homepage.
-const hasSeo = (fields: Field[]) =>
+// Ook genest: een eigen seo-groep in een collapsible, row of naamloze tab telt mee.
+const hasSeo = (fields: Field[]): boolean =>
   fields.some(
-    (f) => ('name' in f && f.name === 'seo') || (f.type === 'tabs' && f.tabs.some((t) => 'name' in t && t.name === 'seo')),
+    (f) =>
+      ('name' in f && f.name === 'seo') ||
+      ((f.type === 'collapsible' || f.type === 'row') && hasSeo(f.fields)) ||
+      (f.type === 'tabs' && f.tabs.some((t) => ('name' in t && t.name ? t.name === 'seo' : hasSeo(t.fields)))),
   )
 const withDrafts = (g: GlobalConfig): GlobalConfig => {
   const page = contentGlobals.includes(g)
