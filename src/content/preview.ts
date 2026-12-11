@@ -11,8 +11,8 @@ import type { Endpoint, Field, PayloadRequest, RootLivePreviewConfig } from 'pay
 // Toegang: een ingelogde admin-gebruiker, óf een getekende link (HMAC met PAYLOAD_SECRET over
 // pad + vervaldatum). Die link deel je met de klant; hij werkt zonder login tot hij verloopt.
 //
-// Welk pad hoort bij een global? `custom: { path: '/contact' }` op de global (contract), anders
-// '/'. Bij een collection: het veld `path` van het document.
+// Welk pad hoort bij een global? `custom: { path: '/contact' }` op de global, anders /<slug>
+// (globalPath). Bij een collection: het veld `path` van het document.
 
 const DAYS = 7
 
@@ -47,10 +47,18 @@ export function previewUrl(path: string, req?: Pick<PayloadRequest, 'headers'>) 
   return `${host ? `${proto}://${host}` : ''}/next/preview?${signPreview(path)}`
 }
 
-type Entity = { custom?: Record<string, unknown> } | undefined
-// Het frontend-pad van een global (custom.path) of collection-document (veld path).
+// URL van een content-global: custom.path, anders /<slug> (home → /). Zo wijst de preview
+// van een pagina zonder custom.path niet stilletjes naar de homepage. payload.config.ts zet
+// dit in admin.custom.path; de sitemap gebruikt alleen een expliciete custom.path.
+export const globalPath = (g: { slug: string; custom?: Record<string, unknown> }) => {
+  const p = g.custom?.path
+  return isInternalPath(p) ? p : g.slug === 'home' ? '/' : `/${g.slug}`
+}
+
+type Entity = { custom?: Record<string, unknown>; admin?: { custom?: Record<string, unknown> } } | undefined
+// Het frontend-pad van een global (admin.custom.path, zie globalPath) of collection-document (veld path).
 export const pathOf = (entity: Entity, data?: Record<string, unknown> | null) => {
-  const p = data?.path ?? entity?.custom?.path
+  const p = data?.path ?? entity?.admin?.custom?.path ?? entity?.custom?.path
   return isInternalPath(p) ? p : '/'
 }
 

@@ -179,8 +179,6 @@ function generate({ slug, route, label, fields }) {
     contentFile,
     `import type { GlobalConfig } from 'payload'
 
-import { seoFields } from './seo'
-
 // Bewerkbare content voor de ${slug}-pagina.
 // Alle veldtypes + voorbeelden: docs/content-fields.md.
 export const ${camel} = {
@@ -188,11 +186,11 @@ export const ${camel} = {
   label: '${label}',
   access: { read: () => true },
   admin: { group: 'Content' },
-  // URL van de pagina: sitemap (noindex/uitsluiten) en het Google-voorbeeld in de admin.
+  // URL van de pagina: sitemap (noindex/uitsluiten), preview en het Google-voorbeeld.
+  // De SEO-tab komt er vanzelf bij (payload.config.ts).
   custom: { path: '/${route}' },
   fields: [
 ${fields.map(fieldSource).join('\n')}
-    seoFields,
   ],
 } satisfies GlobalConfig
 `,
@@ -211,7 +209,7 @@ ${fields.map(fieldSource).join('\n')}
   // 4. types
   console.log('… 4. npm run generate:types')
   execSync('npm run generate:types', { cwd: root, stdio: 'inherit' })
-  // seoFields gebruikt admin-componenten (tekenteller, Google-voorbeeld): die in de import-map.
+  // De SEO-tab gebruikt admin-componenten (tekenteller, Google-voorbeeld): die in de import-map.
   execSync('npm run generate:importmap', { cwd: root, stdio: 'inherit' })
 
   console.log(`

@@ -48,6 +48,21 @@ export function robotsTxt(
 
 const liveOnly = 'Alleen actief op het live domein (SITE_URL), nooit op test of preview.'
 
+// Een leeg veld valt terug op een env-var. Staat die op de server, toon dan de actieve waarde
+// (grijs in het veld en in de uitleg), anders lijkt het alsof er niets is ingesteld en vult
+// iemand hem dubbel of anders in. Gelezen bij het opstarten; de waarden zijn openbaar (HTML).
+const fromEnv = (name: string, fallback: string) => {
+  const v = process.env[name]?.trim()
+  return {
+    placeholder: v || fallback,
+    note: v
+      ? `Nu actief via de server (env-var ${name}): ${v}. Iets invullen hier gaat daarvoor.`
+      : `Leeg = de env-var ${name} (nu niet ingesteld).`,
+  }
+}
+const gtmEnv = fromEnv('GTM_ID', 'GTM-XXXXXXX')
+const ucEnv = fromEnv('USERCENTRICS_ID', '')
+
 export const Settings: GlobalConfig = {
   slug: 'settings',
   label: 'Instellingen',
@@ -66,8 +81,8 @@ export const Settings: GlobalConfig = {
               label: 'Google Tag Manager-ID',
               validate: matches(/^GTM-[A-Z0-9]+$/, 'Vul een ID in als GTM-XXXXXXX.'),
               admin: {
-                placeholder: 'GTM-XXXXXXX',
-                description: 'Leeg = de env-var GTM_ID. GA4, Meta Pixel enz. zet je in GTM zelf.',
+                placeholder: gtmEnv.placeholder,
+                description: `${gtmEnv.note} GA4, Meta Pixel enz. zet je in GTM zelf.`,
               },
             },
             {
@@ -76,8 +91,8 @@ export const Settings: GlobalConfig = {
               label: 'Usercentrics settings-ID (cookiebanner)',
               validate: matches(/^[A-Za-z0-9_-]+$/, 'Alleen letters, cijfers, - en _.'),
               admin: {
-                description:
-                  'Leeg = de env-var USERCENTRICS_ID. Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).',
+                placeholder: ucEnv.placeholder,
+                description: `${ucEnv.note} Werkt met Google Consent Mode v2 (standaard alles geweigerd tot de bezoeker kiest).`,
               },
             },
           ],

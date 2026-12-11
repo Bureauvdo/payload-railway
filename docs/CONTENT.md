@@ -35,7 +35,9 @@ Every global (content pages and core globals) works with drafts (`payload.config
   sees all drafts in that browser until they close it or open `/next/exit-preview`.
 - **Who did what when:** the sidebar shows *Laatst aangepast door*; every version stores it.
 
-Which URL belongs to a global: `custom: { path: '/contact' }` on the global, otherwise `/`.
+Which URL belongs to a global: `custom: { path: '/contact' }` on the global, otherwise `/<slug>`
+(`home` → `/`). Set `custom.path` anyway when the route folder differs from the slug; the sitemap
+only uses an explicit `custom.path` for noindex/exclude.
 
 How it works: the site always reads the published version. `/next/preview` (signed
 link or logged-in admin) turns on Next draft mode; `getContent()` then reads the latest

@@ -4,9 +4,10 @@ import { getContent, Img, Rich } from '@/content'
 import { seoMetadata } from '@/content/seo'
 
 export async function generateMetadata() {
-  return seoMetadata(null, {
+  const c = await getContent('home')
+  return seoMetadata(c.seo, {
     title: 'Welkom',
-    description: 'Bewerk deze tekst in /admin. Zet seoFields in de content-groep om titel en omschrijving in de admin te beheren.',
+    description: 'Bewerk deze tekst in /admin. Titel en omschrijving voor Google pas je aan in de SEO-tab van de pagina.',
     path: '/',
   })
 }

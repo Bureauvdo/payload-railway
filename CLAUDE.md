@@ -124,8 +124,8 @@ on prompts). Getting a page online is pure structure + code; no content promotio
    // ...
    { name: 'heroTitle', type: 'text', defaultValue: 'The headline from the design' },
    { name: 'intro', type: 'richText', defaultValue: rich('Alinea 1.', 'Alinea 2.') },
-   seoFields, // import { seoFields } from './seo' — SEO title/description in the admin
    ```
+   The SEO tab (`seo` group) is added to every content group automatically — don't add it.
 2. **Register** — add the group to `src/content/globals.ts` (the #1 forgotten step).
 3. **Route** — create `src/app/(frontend)/<url>/page.tsx`; read editable bits with
    `getContent('<slug>')` + `<Img>`/`<Rich>` (see the table below), and hardcode fixed
