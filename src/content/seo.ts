@@ -22,11 +22,14 @@ export const siteUrl = new URL(
 const ui = (name: string) => `@/components/admin/seo#${name}`
 
 // De SEO-velden (eisen 4.1–4.13, 9.5). Leeg = de standaardtekst uit de code (seoMetadata).
+// Teksten zijn per taal (localized); op een site zonder localization in payload.config.ts
+// verandert dat niets.
 const fields: Field[] = [
   { name: 'googlePreview', type: 'ui', admin: { components: { Field: ui('GooglePreview') } } },
   {
     name: 'title',
     type: 'text',
+    localized: true,
     label: 'Meta title',
     admin: {
       description:
@@ -37,6 +40,7 @@ const fields: Field[] = [
   {
     name: 'description',
     type: 'textarea',
+    localized: true,
     label: 'Meta description',
     admin: {
       description: 'Tekst onder de titel in Google. 120–155 tekens, met een duidelijke reden om te klikken.',
@@ -46,6 +50,7 @@ const fields: Field[] = [
   {
     name: 'focusKeyword',
     type: 'text',
+    localized: true,
     label: 'Focus-zoekwoord',
     admin: {
       description: 'Het zoekwoord waarop deze pagina moet scoren. Zet het in de title, de H1 en de URL.',
@@ -87,12 +92,14 @@ const fields: Field[] = [
   {
     name: 'ogTitle',
     type: 'text',
+    localized: true,
     label: 'Titel bij delen',
     admin: { description: 'Op LinkedIn, Facebook, WhatsApp. Leeg = de meta title.' },
   },
   {
     name: 'ogDescription',
     type: 'textarea',
+    localized: true,
     label: 'Omschrijving bij delen',
     admin: { description: 'Leeg = de meta description.' },
   },
