@@ -5,7 +5,8 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
   },
-  auth: true,
+  // API-key per gebruiker: autopilot (provision, import) werkt met een key, niet met een wachtwoord.
+  auth: { useAPIKey: true },
   fields: [
     // Email added by default
     // Add more fields as needed
