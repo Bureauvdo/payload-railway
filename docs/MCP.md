@@ -59,8 +59,27 @@ Pages have drafts (see [CONTENT.md](CONTENT.md)). A change via Claude is
 **published** by default and so is live immediately. Want to check first? Ask Claude to
 "save as draft" (the tool has `draft: true`); then publish in the admin.
 
-Note: if the admin still has an unpublished draft of that page, a change via Claude
-publishes that draft along with it (Payload builds each version on top of the latest version).
+Note: a change via Claude always builds on the **live** page, not on an unpublished draft in
+the admin. That draft is not published along with it, but Claude's version does become the
+newest one: the admin's draft stays under **Versions** (restore it from there).
+
+## What is safe to send (partial updates)
+
+A change via Claude only touches the fields it sends; everything else stays as it is live.
+Payload itself merges an update onto the *latest version* rather than onto the live content.
+So when that version was behind (content set by a migration or script), every field not sent
+used to jump back to that old version or the code default: images empty, lists (arrays) gone,
+placeholders back. `mcpPatchOnLive` (`src/content/versions.ts`) prevents this. On an MCP update it
+first fills in the fields not sent from the live content. Not on admin or other API updates.
+
+- **One field** (`heroTitle`, `intro`, an image id): safe, only that field changes.
+- **Group** (e.g. `seo`): per sub-field. `{ seo: { title } }` leaves `seo.description` alone.
+- **Array** (`producten`, `faq`, …): what you send is the **whole** list. Changing one row =
+  first read it with find, then send the complete list back with the change. `[]` empties it.
+- **richText**: always the complete text (the whole `root`); no partial paragraphs.
+- **Collections** (seo pages, `mcpCollections`): the same, but only for an update by `id`.
+  A bulk update with `where` gets no fill-in (each document has its own base).
+- Unsure? Ask Claude to save it as a draft first and check it in the admin.
 
 ## Good to know
 

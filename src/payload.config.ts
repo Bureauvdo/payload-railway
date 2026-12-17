@@ -4,7 +4,13 @@ import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
-import { buildConfig, type Access, type CollectionConfig, type Field, type GlobalConfig } from 'payload'
+import {
+  buildConfig,
+  type Access,
+  type CollectionConfig,
+  type Field,
+  type GlobalConfig,
+} from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -21,7 +27,12 @@ import { globalPath, livePreview, previewLinkEndpoint, previewLinkField } from '
 import { SITE_URL, seoFields } from './content/seo'
 import { indexNowGlobal } from './content/indexnow'
 import { pagePath } from './content/seo-pages'
-import { publishUnlessDraft, stampUpdatedBy, updatedByField } from './content/versions'
+import {
+  mcpPatchOnLive,
+  publishUnlessDraft,
+  stampUpdatedBy,
+  updatedByField,
+} from './content/versions'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -67,8 +78,16 @@ const HISTORY = 50
 // Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
 // _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden. SEO-pagina's
 // hebben eigen versions (drafts).
-const withHistory = (c: CollectionConfig): CollectionConfig =>
-  c.slug in mcpCollections ? { versions: { maxPerDoc: HISTORY }, ...c } : c
+// Plus: een MCP-update wijzigt alleen de meegestuurde velden (mcpPatchOnLive, zie versions.ts).
+const withHistory = (c: CollectionConfig): CollectionConfig => {
+  const hooks = {
+    ...c.hooks,
+    beforeOperation: [mcpPatchOnLive, ...(c.hooks?.beforeOperation ?? [])],
+  }
+  return c.slug in mcpCollections
+    ? { versions: { maxPerDoc: HISTORY }, ...c, hooks }
+    : { ...c, hooks }
+}
 
 // CSV/Excel-import en -export in de admin (SEO-eisen 6.2, 4.12). Synchroon: de marketeer ziet
 // meteen wat er misging. SEO-pagina's alleen export: het overzicht van title/description/noindex.
@@ -93,22 +112,33 @@ const hasSeo = (fields: Field[]): boolean =>
     (f) =>
       ('name' in f && f.name === 'seo') ||
       ((f.type === 'collapsible' || f.type === 'row') && hasSeo(f.fields)) ||
-      (f.type === 'tabs' && f.tabs.some((t) => ('name' in t && t.name ? t.name === 'seo' : hasSeo(t.fields)))),
+      (f.type === 'tabs' &&
+        f.tabs.some((t) => ('name' in t && t.name ? t.name === 'seo' : hasSeo(t.fields)))),
   )
 const withDrafts = (g: GlobalConfig): GlobalConfig => {
   const page = contentGlobals.includes(g)
   const shared = g.custom?.page === false
-  const seo = shared ? ({ ...seoFields, admin: { ...seoFields.admin, hidden: true } } as Field) : seoFields
+  const seo = shared
+    ? ({ ...seoFields, admin: { ...seoFields.admin, hidden: true } } as Field)
+    : seoFields
   return {
     versions: { max: HISTORY, drafts: { autosave: true, schedulePublish: true } },
     ...g,
     // URL van de pagina ook naar admin.custom: custom zelf komt niet in de admin; de preview,
     // het Google-voorbeeld en de zoekwoord-check lezen hem daar.
-    admin: { ...g.admin, custom: { path: page && !shared ? globalPath(g) : g.custom?.path, ...g.admin?.custom } },
-    fields: [...g.fields, ...(page && !hasSeo(g.fields) ? [seo] : []), previewLinkField, updatedByField],
+    admin: {
+      ...g.admin,
+      custom: { path: page && !shared ? globalPath(g) : g.custom?.path, ...g.admin?.custom },
+    },
+    fields: [
+      ...g.fields,
+      ...(page && !hasSeo(g.fields) ? [seo] : []),
+      previewLinkField,
+      updatedByField,
+    ],
     hooks: {
       ...g.hooks,
-      beforeOperation: [publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+      beforeOperation: [mcpPatchOnLive, publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
       beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
       afterChange: [...(g.hooks?.afterChange ?? []), indexNowGlobal],
     },
@@ -170,7 +200,9 @@ export default buildConfig({
     redirects,
     importExportPlugin({ collections: IMPORT_EXPORT }),
     mcpPlugin({
-      collections: Object.fromEntries(collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }])),
+      collections: Object.fromEntries(
+        collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }]),
+      ),
       globals: Object.fromEntries(globalSlugs.map((slug) => [slug, { enabled: contentAccess }])),
       // Drop the per-entity checkboxes so the schema is identical on every site.
       overrideApiKeyCollection: (collection) => ({
