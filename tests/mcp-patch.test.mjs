@@ -14,7 +14,14 @@ const fields = [
   { name: 'intro', type: 'richText' },
   { name: 'producten', type: 'array', fields: [{ name: 'titel', type: 'text' }] },
   { type: 'row', fields: [{ name: 'reviewScore', type: 'text', defaultValue: '[9,4]' }] },
-  { name: 'seo', type: 'group', fields: [{ name: 'title', type: 'text' }, { name: 'description', type: 'text' }] },
+  {
+    name: 'seo',
+    type: 'group',
+    fields: [
+      { name: 'title', type: 'text' },
+      { name: 'description', type: 'text' },
+    ],
+  },
   { name: 'previewLink', type: 'text', virtual: true },
   { name: 'updatedBy', type: 'relationship', relationTo: 'users' },
   { name: '_status', type: 'select', options: ['draft', 'published'] },
@@ -33,9 +40,17 @@ const live = {
   _status: 'published',
   updatedAt: '2026-12-08T00:00:00.000Z',
 }
-const req = (strategy) => ({ user: { id: 3, _strategy: strategy }, payload: { findGlobal: async () => live } })
+const req = (strategy) => ({
+  user: { id: 3, _strategy: strategy },
+  payload: { findGlobal: async () => live },
+})
 const patch = (data, strategy = 'mcp-api-key') =>
-  mcpPatchOnLive({ args: { data }, global: { slug: 'home', fields }, operation: 'update', req: req(strategy) })
+  mcpPatchOnLive({
+    args: { data },
+    global: { slug: 'home', fields },
+    operation: 'update',
+    req: req(strategy),
+  })
 
 test('MCP-update met één veld laat al het andere zoals het live staat', async () => {
   const { data } = await patch({ heroSubtitle: 'Nieuw', seo: { title: 'Nieuwe title' } })
