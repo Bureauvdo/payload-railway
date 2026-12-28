@@ -83,6 +83,8 @@ is an error, nothing is stored, and the message tells Claude what to do instead.
 | an unknown field (`title` instead of `heroTitle`) | error with the field names (was: "success", nothing changed) |
 | broken richText (text outside a text node, unknown type) | error (was: saved, empty on the site) |
 | an update with `where` (several documents) | error; one by one, by `id` |
+| a list that still shows the defaults from the code (never saved, or not in this language) | all rows, each one complete; after that the rows have a fixed `id` |
+| `select` | ignored, the answer always holds the whole document (was: Payload stored an incomplete version) |
 | several changes at the same time | handled one by one (was: the last one won) |
 
 Really emptying a field or removing a row goes through the separate tool **`clearFields`**, e.g.
@@ -94,6 +96,11 @@ A failed change is marked as an error (`isError`).
 The base is the live content, not Payload's *latest version*: that one can be behind (content set
 by a migration or script), and then fields jumped back to old values. On a site with several
 languages a missing translation stays empty instead of being stored in the main language.
+
+Payload takes the **other** languages of an update from the latest version. If that version differs
+from the live content (incomplete, or someone's draft), the net first stores a version of the live
+content. So a change in one language never empties or publishes another. The draft stays in the
+history (admin → Versions).
 
 The admin and other API routes are not affected. Tests: `tests/mcp-guard.test.mjs`.
 

@@ -66,15 +66,27 @@ const run = async (
     call = { args: sent },
     operation = 'update',
     locale,
+    raw = {}, // alle talen: { live, version }
   } = {},
 ) => {
-  const read = async (o) => (o.draft && draft) || doc
+  const read = async (o) => (o.draft && draft) || (typeof doc === 'function' ? doc() : doc)
+  const versions = async () => ({ docs: raw.version ? [{ version: raw.version }] : [] })
+  const saved = []
+  const save = async (v) => void saved.push(v)
   const req = {
     locale,
     context: call ? { mcp: call } : {},
     payload: {
       config: { localization: {} },
-      db: { defaultIDType: 'number' },
+      db: {
+        defaultIDType: 'number',
+        findGlobal: async () => raw.live ?? {},
+        findOne: async () => raw.live ?? null,
+        findGlobalVersions: versions,
+        findVersions: versions,
+        createGlobalVersion: save,
+        createVersion: save,
+      },
       findGlobal: read,
       findByID: read,
     },
@@ -86,7 +98,7 @@ const run = async (
     operation,
     req,
   })
-  return { ...out, call, req }
+  return { ...out, call, req, saved }
 }
 
 test('één veld wijzigen laat al het andere zoals het live staat', async () => {
@@ -149,6 +161,58 @@ test('lijsten: rijen horen bij hun id, ontbrekende rijen geven een fout', async 
     /ontbreken: "Stoel" \(id b\)/,
   )
   await assert.rejects(run({ producten: [{ titel: 'Bank' }, { titel: 'Stoel' }] }), /ontbreken/)
+})
+
+test('lijst die nog nooit is opgeslagen: standaardrijen krijgen steeds een ander id', async () => {
+  let n = 0
+  const doc = () => ({
+    ...live,
+    producten: live.producten.map((r) => ({ ...r, id: `nieuw-${n++}` })),
+  })
+  const rij = (titel, foto) => ({ id: 'oud', titel, foto })
+  const { data, call } = await run(
+    { producten: [rij('Sofa', 3), rij('Stuhl', 4), { titel: 'Tisch' }] },
+    { doc },
+  )
+  assert.deepEqual(data.producten, [
+    { titel: 'Sofa', foto: 3 },
+    { titel: 'Stuhl', foto: 4 },
+    { titel: 'Tisch' },
+  ])
+  assert.deepEqual(call.report, ['producten'])
+  const fout = (producten, melding) => assert.rejects(run({ producten }, { doc }), melding)
+  await fout([rij('Sofa', 3)], /nog niet opgeslagen.*alle 2 rijen.*"Bank", "Stoel"/s)
+  await fout([rij('Sofa', 3), { titel: 'Stuhl' }], /in rij 2 ontbreekt: foto/)
+  await fout([rij('Sofa', 3), rij('Stuhl', null)], /producten\.2\.foto is nu gevuld/)
+  await assert.rejects(
+    run({}, { doc, call: { args: {}, clear: ['producten.nieuw-0'] } }),
+    /Sla eerst de hele lijst op/,
+  )
+})
+
+test('select gaat nooit mee: Payload slaat de versie er onvolledig door op', async () => {
+  const args = { select: { heroTitle: true } }
+  assert.equal('select' in (await run({ heroTitle: 'x' }, { args })), false)
+  assert.equal('select' in (await run({ heroTitle: 'x' }, { args, operation: 'create' })), false)
+})
+
+test('meertalig: de andere taal komt uit live, niet uit een onvolledige of conceptversie', async () => {
+  const beide = { heroTitle: { nl: 'Welkom', de: 'Willkommen' }, producten: { nl: [], de: null } }
+  const raw = { live: { id: 1, ...beide }, version: { heroTitle: { nl: 'Welkom' } } }
+  for (const as of ['global', 'collection']) {
+    const { saved } = await run({ heroTitle: 'x' }, { as, raw, locale: 'nl' })
+    assert.equal(saved.length, 1)
+    assert.deepEqual(saved[0].versionData, raw.live)
+  }
+  // Gelijk aan live (leeg = ontbrekend), nog nooit opgeslagen, of verder op een concept: niets doen.
+  const gelijk = { live: raw.live, version: { ...beide, producten: {}, _status: 'published' } }
+  assert.deepEqual((await run({ heroTitle: 'x' }, { raw: gelijk })).saved, [])
+  assert.deepEqual((await run({ heroTitle: 'x' }, { raw: { version: beide } })).saved, [])
+  const draft = { ...live, _status: 'draft', updatedAt: '2026-12-09T00:00:00.000Z' }
+  assert.deepEqual((await run({ heroTitle: 'x' }, { raw, draft, args: { draft: true } })).saved, [])
+  // Een geweigerde wijziging laat ook geen versie achter.
+  const geweigerd = run({ heroTitle: '' }, { raw })
+  await assert.rejects(geweigerd, /leeg mee/)
 })
 
 test('onbekende velden, bulk-updates en locale "all" worden geweigerd', async () => {
