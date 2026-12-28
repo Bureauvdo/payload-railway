@@ -140,7 +140,17 @@ const checkRich = (f: AnyField, value: unknown, at: string, errors: string[]) =>
 }
 
 // ── samenvoegen ─────────────────────────────────────────────────────────────
-type Notes = { errors: string[]; changes: string[] }
+// stored: id's van rijen die echt in de database staan. Een lijst die nog nooit is opgeslagen (ook:
+// niet in deze taal) komt uit defaultValue; Payload geeft die rijen bij elk verzoek een ander id.
+type Notes = { errors: string[]; changes: string[]; stored?: Set<string> }
+const onlyDefaults = (rows: Obj[], { stored }: Notes) =>
+  Boolean(stored && rows.length && !rows.some((r) => stored.has(String(r.id))))
+const rowIds = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? v.flatMap((r) => [...(isObj(r) && r.id != null ? [String(r.id)] : []), ...rowIds(r)])
+    : isObj(v)
+      ? Object.values(v).flatMap(rowIds)
+      : []
 const label = (row: Obj) =>
   String(
     Object.entries(row).find(
@@ -180,7 +190,42 @@ export const merge = (fields: Field[], base: Obj, sent: Obj, notes: Notes, path 
   return { ...sent, ...out }
 }
 
+// Gevulde velden die in de gestuurde rij ontbreken.
+const omitted = (fields: Field[], base: Obj, sent: Obj, path = ''): string[] =>
+  fieldsOf(fields).flatMap((f) => {
+    const was = base[f.name]
+    if (f.name === 'id' || f.virtual) return []
+    if (!(f.name in sent)) return isEmpty(was) || was === false ? [] : [path + f.name]
+    const now = sent[f.name]
+    return isGroup(f) && isObj(was) && isObj(now)
+      ? omitted(f.fields ?? [], was, now, `${path}${f.name}.`)
+      : []
+  })
+
+// Standaardrijen hebben geen vast id, dus koppelen kan alleen op volgorde. Aanvullen zou bij een
+// andere volgorde de verkeerde foto of link geven: daarom moet elke rij compleet meekomen.
+const replaceDefaults = (f: AnyField, was: Obj[], now: Obj[], notes: Notes, at: string): Obj[] => {
+  const intro = `${at}: deze lijst toont nog de standaardinhoud en is nog niet opgeslagen. Stuur`
+  if (now.length < was.length) {
+    const names = was.map((r) => `"${label(r)}"`).join(', ')
+    notes.errors.push(`${intro} alle ${was.length} rijen compleet mee: ${names}.`)
+    return now
+  }
+  const rows = now.map((row, i) => {
+    const old = was[i] && was[i].blockType === row.blockType ? was[i] : {}
+    const missing = omitted(rowFields(f, row), old, row).join(', ')
+    if (missing)
+      notes.errors.push(`${intro} elke rij compleet mee; in rij ${i + 1} ontbreekt: ${missing}.`)
+    const own = { ...notes, changes: [] }
+    const { id: _id, ...out } = merge(rowFields(f, row), old, row, own, `${at}.${i + 1}.`)
+    return out
+  })
+  notes.changes.push(at)
+  return rows
+}
+
 const mergeRows = (f: AnyField, was: Obj[], now: Obj[], notes: Notes, at: string): Obj[] => {
+  if (onlyDefaults(was, notes)) return replaceDefaults(f, was, now, notes, at)
   const left = new Map(was.map((r) => [String(r.id), r]))
   const rows = now.map((row) => {
     const old = left.get(String(row.id))
@@ -240,7 +285,11 @@ export const clear = (fields: Field[], data: Obj, path: string, notes: Notes, at
   const rows = isRows(f) && Array.isArray(value) ? (value as Obj[]) : []
   const row = rows.find((r) => String(r.id) === rest[0])
   if (!row) {
-    notes.errors.push(`"${at}": ${name} heeft geen rij met id "${rest[0]}".`)
+    notes.errors.push(
+      onlyDefaults(rows, notes)
+        ? `"${at}": ${name} toont nog de standaardinhoud en is nog niet opgeslagen. Sla eerst de hele lijst op met update…, daarna kan een rij weg.`
+        : `"${at}": ${name} heeft geen rij met id "${rest[0]}".`,
+    )
     return data
   }
   if (rest.length === 1) {
@@ -271,6 +320,58 @@ const CONTROL = [
   'globalType',
   '_status',
 ]
+// De inhoud van een ruw document in alle talen, zonder velden die per opslag verschillen.
+const content = (doc: Obj): unknown => {
+  const strip = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(strip)
+      : isObj(v) && !(v instanceof Date)
+        ? Object.fromEntries(
+            Object.entries(v)
+              .map(([k, x]) => [k, strip(x)] as const)
+              .filter(([, x]) => !isEmpty(x)),
+          )
+        : v
+  const { id: _i, _status: _s, createdAt: _c, updatedAt: _u, globalType: _g, ...rest } = doc
+  return strip(rest)
+}
+
+// Payload haalt bij een update de ándere talen uit de laatste versie, niet uit de live inhoud. Is
+// die versie onvolledig, of een concept, dan zou een wijziging in de ene taal de andere wissen of
+// ongevraagd publiceren. Wijkt hij af, dan eerst een versie van live. Draait in de transactie van
+// de update: mislukt die, dan blijft ook deze versie niet staan.
+const syncOtherLocales = async (
+  entity: Entity,
+  id: number | string | null,
+  req: PayloadRequest,
+) => {
+  const { db } = req.payload
+  const slug = entity.slug as never
+  const last = { limit: 1, pagination: false, req } as const
+  const latest = { latest: { equals: true } }
+  const [live, versions] =
+    id === null
+      ? await Promise.all([
+          db.findGlobal({ slug, req }),
+          db.findGlobalVersions({ global: slug, where: latest, ...last }),
+        ])
+      : await Promise.all([
+          db.findOne({ collection: slug, where: { id: { equals: id } }, req }),
+          db.findVersions({
+            collection: slug,
+            where: { and: [{ parent: { equals: id } }, latest] },
+            ...last,
+          }),
+        ])
+  const version = versions.docs[0]?.version as Obj | undefined
+  const doc = live as Obj | null
+  if (!version || !doc || !Object.keys(doc).length || same(content(version), content(doc))) return
+  const now = new Date().toISOString()
+  const o = { autosave: false, createdAt: now, updatedAt: now, versionData: doc as never, req }
+  if (id === null) await db.createGlobalVersion({ globalSlug: slug, ...o })
+  else await db.createVersion({ collectionSlug: slug, parent: id, ...o })
+}
+
 const fail = (message: string) => new APIError(`${message} Er is niets opgeslagen.`, 400)
 
 // beforeOperation-hook (global of collection). Werkt één keer per MCP-aanroep: bewerkingen die
@@ -292,6 +393,8 @@ export const mcpGuard = async ({
   const call = req.context?.mcp as Call | undefined
   if (!call || call.used || !args?.data || !['create', 'update'].includes(operation)) return args
   call.used = true
+  // Met select slaat Payload ook de versie onvolledig op, en die is de basis van de volgende update.
+  delete args.select
   const entity = (global ?? collection)!
   const names = fieldsOf(entity.fields).map((f) => f.name)
   const unknown = call.clear
@@ -369,9 +472,13 @@ export const mcpGuard = async ({
   if (openDraft && !onDraft)
     call.warning = 'Let op: er staat nog een nieuwer concept open; dat zit niet in deze wijziging.'
 
+  // Twee keer lezen: een id dat verandert hoort bij een standaardrij, niet bij een opgeslagen rij.
+  notes.stored = new Set(rowIds(await read(base !== live)))
   let data = merge(entity.fields, base, args.data, notes)
   for (const path of call.clear ?? []) data = clear(entity.fields, data, path, notes)
   stop()
+  if (hasDrafts && base === live && req.payload.config?.localization)
+    await syncOtherLocales(entity, global ? null : args.id, req)
   // Een live document blijft live. Payload neemt anders de status van het concept over en haalt
   // de pagina offline. Voor globals doet publishUnlessDraft dit.
   if (
