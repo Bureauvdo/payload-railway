@@ -29,6 +29,7 @@ import { SITE_URL, seoFields } from './content/seo'
 import { indexNowGlobal } from './content/indexnow'
 import { pagePath } from './content/seo-pages'
 import {
+  hideDraft,
   publishUnlessDraft,
   stampUpdatedBy,
   updatedByField,
@@ -99,7 +100,8 @@ const IMPORT_EXPORT: Parameters<typeof importExportPlugin>[0]['collections'] = [
 
 // Globals (SEO-eisen 1.4–1.10): concept opslaan (autosave), publiceren of inplannen, live
 // preview, deelbare voorbeeldlink en "laatst aangepast door". De site toont de gepubliceerde
-// versie; concepten alleen in draft mode (src/content/preview.ts). Zie docs/CONTENT.md.
+// versie; concepten alleen in draft mode (src/content/preview.ts), en via de API alleen voor
+// wie is ingelogd (hideDraft). Zie docs/CONTENT.md.
 //
 // Content-globals (pagina's) krijgen daarnaast vanzelf de SEO-tab (seoFields, eis 4.1) en een
 // URL (globalPath: custom.path, anders /<slug>): een site kan ze niet meer vergeten.
@@ -139,6 +141,7 @@ const withDrafts = (g: GlobalConfig): GlobalConfig => {
     hooks: {
       ...g.hooks,
       beforeOperation: [mcpGuard, publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+      beforeRead: [hideDraft, ...(g.hooks?.beforeRead ?? [])],
       beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
       afterChange: [...(g.hooks?.afterChange ?? []), indexNowGlobal],
     },
