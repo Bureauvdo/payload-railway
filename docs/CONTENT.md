@@ -44,6 +44,13 @@ How it works: the site always reads the published version. `/next/preview` (sign
 link or logged-in admin) turns on Next draft mode; `getContent()` then reads the latest
 version, even if it is a draft. Code: `src/content/preview.ts` and `src/content/versions.ts`.
 
+**Drafts are not public.** Without a login, REST and GraphQL always return the live version of a
+global, also with `?draft=true`; `/versions` answers 403. Never published yet? Then the default
+copy from the code. `withDrafts` arranges this for every global (`hideDraft`), so
+`access: { read: () => true }` on a content group is safe. This does not cover collections: one
+with drafts limits its own `read` to `_status: published` for visitors, see
+`src/collections/SeoPages.ts`.
+
 ## History (versions)
 
 Every content page keeps its last 50 versions (`payload.config.ts`), just like every

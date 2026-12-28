@@ -45,3 +45,31 @@ test('SEO: robots.txt en sitemap.xml bestaan, niet-live domein krijgt noindex', 
   const home = await request.get('/')
   expect(home.headers()['x-robots-tag'], 'X-Robots-Tag op /').toContain('noindex')
 })
+
+// Alleen in CI: maakt de eerste gebruiker en een concept aan (nooit in je eigen lokale database).
+test('concepten van globals zijn niet openbaar via de API', async ({ request, playwright, baseURL }) => {
+  test.skip(!process.env.CI, 'alleen in CI')
+  const { globals = {} } = await (await request.get('/api/access')).json()
+  const slug = Object.keys(globals).find((s) => globals[s].read)
+  test.skip(!slug, 'geen openbare global')
+
+  // Vast wachtwoord: bij een retry bestaat de gebruiker al. Dan moet de test opnieuw falen,
+  // niet zichzelf overslaan (dat telt als 'flaky' en dus groen).
+  const user = { email: 'smoke@example.com', password: 'alleen-voor-de-ci-database' }
+  const admin = await playwright.request.newContext({ baseURL })
+  await admin.post('/api/users/first-register', { data: { ...user, 'confirm-password': user.password } })
+  const { token } = await (await admin.post('/api/users/login', { data: user })).json()
+  test.skip(!token, 'geen testgebruiker (database niet leeg, of extra verplichte velden)')
+
+  const url = `/api/globals/${slug}?draft=true`
+  const headers = { Authorization: `JWT ${token}` }
+  await admin.post(url, { headers, data: { seo: { title: 'smoke-concept' } } })
+  // Ingelogd is het concept er wel; zo weten we dat de controle hieronder iets bewijst.
+  expect(await (await admin.get(url, { headers })).text()).toContain('smoke-concept')
+  await admin.dispose()
+
+  const anoniem = await request.get(url)
+  expect(anoniem.status(), `statuscode van ${url}`).toBe(200)
+  expect(await anoniem.text(), 'concept zichtbaar zonder inlog').not.toContain('smoke-concept')
+  expect((await request.get(`/api/globals/${slug}/versions`)).status(), 'versies zonder inlog').toBe(403)
+})

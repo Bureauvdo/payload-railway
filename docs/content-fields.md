@@ -87,7 +87,7 @@ import type { GlobalConfig } from 'payload'
 export const contact = {
   slug: 'contact',
   label: 'Contact page',
-  access: { read: () => true }, // publicly readable on the site
+  access: { read: () => true }, // publicly readable (drafts stay private)
   admin: { group: 'Content' }, // puts it under "Content" in the admin sidebar
   fields: [
     { name: 'title', type: 'text', required: true },
