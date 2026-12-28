@@ -26,7 +26,7 @@ export const mcpCollections = {
 }
 ```
 
-Deleting is never possible via MCP. Never open up personal data (form submissions,
+Deleting documents is never possible via MCP. Never open up personal data (form submissions,
 users). No migration needed: only the config changes.
 
 Deliberately all-or-nothing per key: checkboxes per page or collection would give different
@@ -59,27 +59,43 @@ Pages have drafts (see [CONTENT.md](CONTENT.md)). A change via Claude is
 **published** by default and so is live immediately. Want to check first? Ask Claude to
 "save as draft" (the tool has `draft: true`); then publish in the admin.
 
-Note: a change via Claude always builds on the **live** page, not on an unpublished draft in
-the admin. That draft is not published along with it, but Claude's version does become the
-newest one: the admin's draft stays under **Versions** (restore it from there).
+What a change builds on:
 
-## What is safe to send (partial updates)
+- **Normal change**: the **live** page. An unpublished draft in the admin is not published along
+  with it; the answer to Claude mentions that there is one.
+- **`draft: true`** (or `_status: 'draft'`): the open draft if there is one, so several draft
+  changes in a row add up.
+- **Only `{ _status: 'published' }`**: publishes the open draft.
 
-A change via Claude only touches the fields it sends; everything else stays as it is live.
-Payload itself merges an update onto the *latest version* rather than onto the live content.
-So when that version was behind (content set by a migration or script), every field not sent
-used to jump back to that old version or the code default: images empty, lists (arrays) gone,
-placeholders back. `mcpPatchOnLive` (`src/content/versions.ts`) prevents this. On an MCP update it
-first fills in the fields not sent from the live content. Not on admin or other API updates.
+## The safety net (`src/content/mcp-guard.ts`)
 
-- **One field** (`heroTitle`, `intro`, an image id): safe, only that field changes.
-- **Group** (e.g. `seo`): per sub-field. `{ seo: { title } }` leaves `seo.description` alone.
-- **Array** (`producten`, `faq`, …): what you send is the **whole** list. Changing one row =
-  first read it with find, then send the complete list back with the change. `[]` empties it.
-- **richText**: always the complete text (the whole `root`); no partial paragraphs.
-- **Collections** (seo pages, `mcpCollections`): the same, but only for an update by `id`.
-  A bulk update with `where` gets no fill-in (each document has its own base).
-- Unsure? Ask Claude to save it as a draft first and check it in the admin.
+**An update only changes what it sends, and never empties anything.** Models regularly send
+`null`, `""` or half a list for fields they did not mean to touch. That used to be saved; now it
+is an error, nothing is stored, and the message tells Claude what to do instead.
+
+| Claude sends | Result |
+|---|---|
+| one field, or part of a group (`{ seo: { title } }`) | only that changes |
+| an empty value over a filled field | error |
+| a list without all existing rows (each with its `id`) | error, names the missing rows |
+| a row with its `id` and some fields | the other fields of that row stay |
+| a row without `id` | new row |
+| an unknown field (`title` instead of `heroTitle`) | error with the field names (was: "success", nothing changed) |
+| broken richText (text outside a text node, unknown type) | error (was: saved, empty on the site) |
+| an update with `where` (several documents) | error; one by one, by `id` |
+| several changes at the same time | handled one by one (was: the last one won) |
+
+Really emptying a field or removing a row goes through the separate tool **`clearFields`**, e.g.
+`{ slug: 'home', fields: ['heroSubtitle', 'faq.<row id>'] }`.
+
+Every answer starts with what changed and whether it is live: `Gewijzigd: heroTitle. Staat live.`
+A failed change is marked as an error (`isError`).
+
+The base is the live content, not Payload's *latest version*: that one can be behind (content set
+by a migration or script), and then fields jumped back to old values. On a site with several
+languages a missing translation stays empty instead of being stored in the main language.
+
+The admin and other API routes are not affected. Tests: `tests/mcp-guard.test.mjs`.
 
 ## Good to know
 
