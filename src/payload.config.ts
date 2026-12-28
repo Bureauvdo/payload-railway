@@ -23,12 +23,12 @@ import { contentGlobals } from './content/globals'
 import { editor } from './content/editor'
 import { coreGlobals } from './globals'
 import { mcpCollections } from './content/mcp'
+import { clearFieldsTool, guardMcpEndpoint, MCP_INSTRUCTIONS, mcpGuard, mcpResponse } from './content/mcp-guard'
 import { globalPath, livePreview, previewLinkEndpoint, previewLinkField } from './content/preview'
 import { SITE_URL, seoFields } from './content/seo'
 import { indexNowGlobal } from './content/indexnow'
 import { pagePath } from './content/seo-pages'
 import {
-  mcpPatchOnLive,
   publishUnlessDraft,
   stampUpdatedBy,
   updatedByField,
@@ -78,11 +78,11 @@ const HISTORY = 50
 // Redirects en 404-meldingen niet: de export van plugin-import-export filtert bij versies op
 // _status (werkt alleen mét drafts), en elke 404-hit zou een versie worden. SEO-pagina's
 // hebben eigen versions (drafts).
-// Plus: een MCP-update wijzigt alleen de meegestuurde velden (mcpPatchOnLive, zie versions.ts).
+// Plus: een MCP-update wijzigt alleen de meegestuurde velden en maakt niets leeg (mcp-guard.ts).
 const withHistory = (c: CollectionConfig): CollectionConfig => {
   const hooks = {
     ...c.hooks,
-    beforeOperation: [mcpPatchOnLive, ...(c.hooks?.beforeOperation ?? [])],
+    beforeOperation: [mcpGuard, ...(c.hooks?.beforeOperation ?? [])],
   }
   return c.slug in mcpCollections
     ? { versions: { maxPerDoc: HISTORY }, ...c, hooks }
@@ -138,7 +138,7 @@ const withDrafts = (g: GlobalConfig): GlobalConfig => {
     ],
     hooks: {
       ...g.hooks,
-      beforeOperation: [mcpPatchOnLive, publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
+      beforeOperation: [mcpGuard, publishUnlessDraft, ...(g.hooks?.beforeOperation ?? [])],
       beforeChange: [...(g.hooks?.beforeChange ?? []), stampUpdatedBy],
       afterChange: [...(g.hooks?.afterChange ?? []), indexNowGlobal],
     },
@@ -201,9 +201,30 @@ export default buildConfig({
     importExportPlugin({ collections: IMPORT_EXPORT }),
     mcpPlugin({
       collections: Object.fromEntries(
-        collectionEntries.map(([slug, ops]) => [slug, { enabled: ops }]),
+        collectionEntries.map(([slug, ops]) => [
+          slug,
+          { enabled: ops, overrideResponse: mcpResponse },
+        ]),
       ),
-      globals: Object.fromEntries(globalSlugs.map((slug) => [slug, { enabled: contentAccess }])),
+      globals: Object.fromEntries(
+        allGlobals.map((g) => [
+          g.slug,
+          {
+            enabled: contentAccess,
+            description: typeof g.label === 'string' ? `Inhoud: ${g.label}.` : undefined,
+            overrideResponse: mcpResponse,
+          },
+        ]),
+      ),
+      mcp: {
+        serverOptions: { instructions: MCP_INSTRUCTIONS },
+        tools: [
+          clearFieldsTool(
+            globalSlugs,
+            collectionEntries.filter(([, ops]) => ops?.update).map(([slug]) => slug),
+          ),
+        ],
+      },
       // Drop the per-entity checkboxes so the schema is identical on every site.
       overrideApiKeyCollection: (collection) => ({
         ...collection,
@@ -214,8 +235,10 @@ export default buildConfig({
         ...(await getDefaultAccess()),
         ...Object.fromEntries(globalSlugs.map((slug) => [camel(slug), contentAccess])),
         ...Object.fromEntries(collectionEntries.map(([slug, ops]) => [camel(slug), ops])),
+        'payload-mcp-tool': { clearFields: true },
       }),
     }),
+    guardMcpEndpoint,
     // Media on an S3-compatible bucket (Railway Bucket / Cloudflare R2), so
     // uploads made in the admin persist and are shared across dev/prod — no
     // volume, no repo/volume conflict. Auto-disabled locally when S3_BUCKET is
