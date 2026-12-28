@@ -63,13 +63,17 @@ test('concepten van globals zijn niet openbaar via de API', async ({ request, pl
 
   const url = `/api/globals/${slug}?draft=true`
   const headers = { Authorization: `JWT ${token}` }
-  await admin.post(url, { headers, data: { seo: { title: 'smoke-concept' } } })
+  // Met taal: op een meertalige site met `fallback: false` slaat Payload zonder locale niets op.
+  const urlNl = `${url}&locale=nl`
+  await admin.post(urlNl, { headers, data: { seo: { title: 'smoke-concept' } } })
   // Ingelogd is het concept er wel; zo weten we dat de controle hieronder iets bewijst.
-  expect(await (await admin.get(url, { headers })).text()).toContain('smoke-concept')
+  expect(await (await admin.get(urlNl, { headers })).text()).toContain('smoke-concept')
   await admin.dispose()
 
-  const anoniem = await request.get(url)
-  expect(anoniem.status(), `statuscode van ${url}`).toBe(200)
-  expect(await anoniem.text(), 'concept zichtbaar zonder inlog').not.toContain('smoke-concept')
+  for (const u of [url, urlNl]) {
+    const anoniem = await request.get(u)
+    expect(anoniem.status(), `statuscode van ${u}`).toBe(200)
+    expect(await anoniem.text(), 'concept zichtbaar zonder inlog').not.toContain('smoke-concept')
+  }
   expect((await request.get(`/api/globals/${slug}/versions`)).status(), 'versies zonder inlog').toBe(403)
 })
