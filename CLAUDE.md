@@ -172,6 +172,8 @@ and the go-live checklist: [docs/SEO.md](docs/SEO.md).
   `npm run generate:types` → `npm run migrate:create -- <name>` → `npm run migrate`. A new
   global's table appears once you've run/applied its migration (pending migrations also run
   on boot). Run `npm run migrate` after `git pull` too.
+- **Opening a collection for MCP (`src/content/mcp.ts`) is a schema change:** it gets a
+  `_<slug>_v` table, so it needs a migration. See [docs/MCP.md](docs/MCP.md).
 - **Empty migration despite a real field change?** Your DB is ahead of the last migration
   (e.g. a leftover from the old push behaviour). Reset/use a clean local DB and regenerate.
 - **Local dev uses a LOCAL Postgres, never a Railway one.** `DATABASE_URI` must point at a

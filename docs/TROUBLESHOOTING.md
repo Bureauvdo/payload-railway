@@ -38,6 +38,29 @@ There is no migration, so `payload migrate` created no schema → the table does
 template should already contain an initial migration; generate a new one after every
 content field change.
 
+## `relation "_<slug>_v" does not exist` in an *older* migration (CI / new database)
+
+Production deploys fine, but `npm run migrate` on a **fresh** database (CI, a new environment, a
+local reset) stops in an older migration that inserts data with the Local API
+(`payload.create(...)` / `payload.update(...)`).
+
+**Cause:** the Local API uses the config of *today*, not the one from when the migration was
+written. If the collection got versions later (e.g. by opening it in `src/content/mcp.ts`), the old
+migration also writes to `_<slug>_v`, while the migration that creates that table comes later.
+Production ran the old migration long ago and notices nothing, but every PR of the site turns red
+and no longer merges automatically (vandenoeverlekkerwonen, November 2026).
+
+**Fix (per site):**
+1. Add a migration with a timestamp **before** the old data migration that creates the version table
+   idempotently: `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and foreign keys in a
+   `DO $$ … EXCEPTION WHEN duplicate_object …` block.
+2. Make the later migration that creates the same table idempotent in the same way.
+3. Run `node scripts/migrations-index.mjs src/migrations`, then `npm run migrate` and
+   `npm run schema:check` on an empty local database.
+
+**Prevention:** insert data in migrations with SQL (`` db.execute(sql`…`) ``), not with the Local
+API. Before opening a collection, check: `grep -rn "collection: '<slug>'" src/migrations`.
+
 ## Auto-deploy does not trigger / Settings shows "GitHub Repo not found"
 
 The Railway GitHub app has no (ongoing) access to the repo or the org.
