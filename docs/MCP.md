@@ -27,7 +27,13 @@ export const mcpCollections = {
 ```
 
 Deleting documents is never possible via MCP. Never open up personal data (form submissions,
-users). No migration needed: only the config changes.
+users).
+
+**Opening a collection needs a migration.** A collection in `mcpCollections` automatically gets
+version history (`withHistory` in `payload.config.ts`), so a new `_<slug>_v` table. After
+changing `mcp.ts`: `npm run generate:types` → `npm run migrate:create -- mcp_<slug>` →
+`npm run migrate`. Does an older migration fill that collection with `payload.create(...)`? Then
+read [TROUBLESHOOTING.md](TROUBLESHOOTING.md) first (`relation "_<slug>_v" does not exist`).
 
 Deliberately all-or-nothing per key: checkboxes per page or collection would give different
 database columns per site, and so a migration per site. See `payload.config.ts`.
